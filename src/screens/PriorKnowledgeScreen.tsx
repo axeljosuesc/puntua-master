@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { components, brand, type ComponentId } from '../data/diagnosticComponents';
+import { components, type ComponentId } from '../data/diagnosticComponents';
 import type { PriorKnowledge } from '../data/diagnostic';
-import { ContinueButton, layout, NebouPlaceholder } from '../components/DiagnosticUI';
+import { ContinueButton, layout } from '../components/DiagnosticUI';
+import { Nebou } from '../components/PrismaArtwork';
+import { prisma, radius, space, ui } from '../prisma';
 
 function TopicCheckbox({ label, checked, color, onPress }: { label: string; checked: boolean; color: string; onPress: () => void }) {
   return (
@@ -20,23 +22,27 @@ export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prio
   const [prior, setPrior] = useState<PriorKnowledge>({});
   return (
     <>
-      <Text accessibilityRole="header" style={layout.title}>¿Cuáles son tus principales dificultades?</Text>
-      <Text style={layout.body}>Selecciona las materias o los temas que consideras que necesitas reforzar. Esto nos ayudará a personalizar tu preparación.</Text>
-      <NebouPlaceholder />
+      <View style={styles.intro}>
+        <View style={styles.introTitle}>
+          <Text accessibilityRole="header" style={[layout.title, styles.flex]}>¿Cuáles son tus principales dificultades?</Text>
+          <Nebou pose="introduction" diameter={88} />
+        </View>
+        <Text style={layout.body}>Selecciona las materias o los temas que consideras que necesitas reforzar. Esto nos ayudará a personalizar tu preparación.</Text>
+      </View>
       {components.map(({ id, icon, color, label, topics }) => {
         const selected = prior[id] ?? [];
         const all = selected.length === topics.length;
         return (
-          <View key={id} style={[layout.card, { borderLeftWidth: 5, borderLeftColor: color }]}>
+          <View key={id} style={[styles.accordion, expanded[id] && styles.open, { borderLeftColor: color }]}>
             <Pressable accessibilityRole="button" aria-expanded={Boolean(expanded[id])}
-              onPress={() => setExpanded(current => ({ ...current, [id]: !current[id] }))} style={styles.row}>
+              onPress={() => setExpanded(current => ({ ...current, [id]: !current[id] }))} style={styles.accordionHeader}>
               <Text style={[styles.icon, { backgroundColor: color }]}>{icon}</Text>
               <Text style={[layout.label, styles.flex]}>{label}</Text>
-              {selected.length > 0 && <Text style={layout.body}>{selected.length}/{topics.length}</Text>}
-              <Text style={layout.label}>{expanded[id] ? '▴' : '▾'}</Text>
+              {selected.length > 0 && <Text style={styles.count}>{selected.length}/{topics.length}</Text>}
+              <Text style={styles.chevron} aria-hidden>{expanded[id] ? '⌃' : '⌄'}</Text>
             </Pressable>
             {expanded[id] && (
-              <>
+              <View style={styles.topics}>
                 <TopicCheckbox label="No domino este componente." checked={all} color={color}
                   onPress={() => setPrior(current => ({
                     ...current, [id]: (current[id]?.length ?? 0) === topics.length ? [] : topics.map(topic => topic.id),
@@ -48,7 +54,7 @@ export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prio
                       return { ...current, [id]: ids.includes(topic.id) ? ids.filter(value => value !== topic.id) : [...ids, topic.id] };
                     })} />
                 ))}
-              </>
+              </View>
             )}
           </View>
         );
@@ -59,9 +65,18 @@ export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prio
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', minHeight: 48, alignItems: 'center', gap: 10 },
+  intro: { ...ui.card, backgroundColor: prisma.lavender, gap: space.sm },
+  introTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  accordion: { ...ui.card, borderLeftWidth: 4, padding: 0, overflow: 'hidden' },
+  open: { backgroundColor: prisma.crystal },
+  accordionHeader: { flexDirection: 'row', minHeight: 64, padding: space.md, alignItems: 'center', gap: space.sm },
+  topics: { paddingHorizontal: space.md, borderTopWidth: 1, borderColor: prisma.lavender },
+  row: { flexDirection: 'row', minHeight: 52, paddingVertical: space.sm, alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
-  icon: { color: brand.night, fontWeight: '900', minWidth: 30, padding: 5, textAlign: 'center', borderRadius: 5 },
-  checkbox: { width: 23, height: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderRadius: 3 },
-  check: { color: brand.night, fontWeight: '900' },
+  count: { ...ui.caption, borderRadius: radius.pill, overflow: 'hidden',
+    paddingHorizontal: space.sm, color: prisma.obsidian, backgroundColor: prisma.lavender },
+  chevron: { ...ui.label, color: prisma.accentInk, textAlign: 'center', width: 23 },
+  icon: { ...ui.label, minWidth: 33, padding: space.xs, textAlign: 'center', borderRadius: radius.sm, overflow: 'hidden' },
+  checkbox: { width: 23, height: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderRadius: 5 },
+  check: { ...ui.caption, color: prisma.obsidian },
 });

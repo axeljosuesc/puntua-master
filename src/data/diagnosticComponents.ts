@@ -1,10 +1,10 @@
-export const brand = { night: '#101D35', university: '#1746A2', electric: '#3478F6', white: '#ffffff' };
+import { academicColors } from '../prisma';
 
 export const components = [
   {
     "id": "math",
     "label": "Matemáticas",
-    "color": "#E34D59",
+    "color": academicColors.math,
     "icon": "∑",
     "topics": [
       {
@@ -48,7 +48,7 @@ export const components = [
   {
     "id": "language",
     "label": "Lengua y Literatura",
-    "color": "#2878D0",
+    "color": academicColors.language,
     "icon": "Aa",
     "topics": [
       {
@@ -76,7 +76,7 @@ export const components = [
   {
     "id": "social",
     "label": "Ciencias Sociales",
-    "color": "#E5AE24",
+    "color": academicColors.social,
     "icon": "♚",
     "topics": [
       {
@@ -144,7 +144,7 @@ export const components = [
   {
     "id": "science",
     "label": "Ciencias Naturales",
-    "color": "#269B62",
+    "color": academicColors.science,
     "icon": "⚛",
     "topics": [
       {
@@ -252,7 +252,7 @@ export const components = [
   {
     "id": "abstract",
     "label": "Razonamiento abstracto",
-    "color": "#E87932",
+    "color": academicColors.abstract,
     "icon": "◇",
     "topics": [
       {

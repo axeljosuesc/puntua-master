@@ -2,16 +2,17 @@
 import React, { useState } from 'react';
 import {
   Alert,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  type ImageSourcePropType,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ContinueButton } from '../components/DiagnosticUI';
+import { Nebou, nebou, PrismaMark } from '../components/PrismaArtwork';
+import { prisma, radius, space, ui } from '../prisma';
 
 type Props = {
   onComplete: () => void;
@@ -20,19 +21,19 @@ type Props = {
 type Page = {
   title: string;
   description: string;
-  image: ImageSourcePropType;
+  pose: keyof typeof nebou;
   options?: string[];
 };
 
 const pages: Page[] = [
   {
-    image: require('../../nebou_inicio/nebousaludando.png'),
+    pose: 'greeting',
     title: '¡BIENVENIDO A PUNTUA!',
     description:
       '¡Hola! Soy Nebou y te acompañaré en tu camino hacia la universidad.',
   },
   {
-    image: require('../../nebou_inicio/neboupensativo.png'),
+    pose: 'objective',
     title: '¿CUÁL ES TU OBJETIVO?',
     description: 'Queremos conocer tus metas para acompañarte mejor.',
     options: [
@@ -42,7 +43,7 @@ const pages: Page[] = [
     ],
   },
   {
-    image: require('../../nebou_inicio/nebousorprendido.png'),
+    pose: 'discovery',
     title: '¿CÓMO CONOCISTE PUNTUA?',
     description: 'Cuéntanos cómo llegaste hasta aquí.',
     options: [
@@ -53,19 +54,19 @@ const pages: Page[] = [
     ],
   },
   {
-    image: require('../../nebou_inicio/nebouaprendiendo.png'),
+    pose: 'learning',
     title: 'APRENDE A TU RITMO',
     description:
       'Practica en cinco áreas académicas. Descubre tus fortalezas y refuerza lo que necesitas mejorar.',
   },
   {
-    image: require('../../nebou_inicio/neboulike.png'),
+    pose: 'progress',
     title: '¡TU PROGRESO CUENTA!',
     description:
       'Consigue puntos, supera misiones, aumenta tus rangos y mantén tu racha de estudio.',
   },
   {
-    image: require('../../nebou_inicio/nebouesperando.png'),
+    pose: 'ready',
     title: 'TU PRIMER PASO PARA LA UNIVERSIDAD, ¿LISTO?',
     description:
       'Cada gran meta comienza con un primer paso. ¡Comencemos!',
@@ -114,19 +115,19 @@ export default function OnboardingScreen({ onComplete }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={ui.page}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.brand}>PUNTUA</Text>
-          <Text style={styles.counter}>
+          <View style={styles.brand}><PrismaMark compact={pageIndex !== 0} /></View>
+          <Text style={ui.caption}>
             {pageIndex + 1} / {pages.length}
           </Text>
         </View>
 
-        <View style={styles.progress}>
+        <View style={styles.progress} accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={pages.length} aria-valuenow={pageIndex + 1}>
           {pages.map((_, i) => (
             <View
               key={i}
@@ -140,15 +141,10 @@ export default function OnboardingScreen({ onComplete }: Props) {
 
         <View style={styles.hero}>
           <View style={styles.mascotContainer}>
-            <Image
-              source={page.image}
-              style={styles.mascot}
-              resizeMode="contain"
-              accessibilityLabel="Nebou, mascota de PUNTUA"
-            />
+            <Nebou pose={page.pose} diameter={176} />
           </View>
 
-          <Text style={styles.title}>{page.title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{page.title}</Text>
 
           <Text style={styles.description}>
             {page.description}
@@ -163,7 +159,7 @@ export default function OnboardingScreen({ onComplete }: Props) {
               <TouchableOpacity
                 key={option}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
+                aria-checked={selected}
                 onPress={() =>
                   setAnswers((old) => ({
                     ...old,
@@ -172,7 +168,7 @@ export default function OnboardingScreen({ onComplete }: Props) {
                 }
                 style={[
                   styles.option,
-                  selected && styles.optionSelected,
+                  selected && ui.selected,
                 ]}
               >
                 <Text style={styles.optionLabel}>
@@ -189,35 +185,12 @@ export default function OnboardingScreen({ onComplete }: Props) {
 
         <View style={styles.footer}>
           {pageIndex > 0 && (
-            <TouchableOpacity
-              onPress={() =>
-                setPageIndex((index) => index - 1)
-              }
-              disabled={saving}
-              style={styles.back}
-              accessibilityRole="button"
-            >
-              <Text style={styles.backLabel}>Atrás</Text>
-            </TouchableOpacity>
+            <ContinueButton label="Atrás" secondary disabled={saving} onPress={() => setPageIndex(index => index - 1)} />
           )}
-
-          <TouchableOpacity
-            onPress={next}
-            disabled={!canProceed || saving}
-            accessibilityRole="button"
-            style={[
-              styles.next,
-              (!canProceed || saving) && styles.disabled,
-            ]}
-          >
-            <Text style={styles.nextLabel}>
-              {saving
-                ? 'GUARDANDO...'
-                : last
-                  ? '¡ESTOY LISTO!'
-                  : 'CONTINUAR'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.forward}>
+            <ContinueButton label={saving ? 'Guardando…' : last ? '¡Estoy listo!' : 'Continuar'}
+              disabled={!canProceed || saving} onPress={next} />
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -225,160 +198,21 @@ export default function OnboardingScreen({ onComplete }: Props) {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: '#10152B',
-  },
-
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 28,
-  },
-
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  brand: {
-    fontSize: 27,
-    fontWeight: '900',
-    letterSpacing: 2,
-    color: '#C4B5FD',
-  },
-
-  counter: {
-    fontSize: 14,
-    color: '#B9B2D7',
-  },
-
-  progress: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 20,
-  },
-
-  segment: {
-    flex: 1,
-    height: 6,
-    borderRadius: 8,
-    backgroundColor: '#37314E',
-  },
-
-  segmentActive: {
-    backgroundColor: '#A78BFA',
-  },
-
-  hero: {
-    flexGrow: 1,
-    minHeight: 320,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-  },
-
-  mascotContainer: {
-    width: '100%',
-    height: 250,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
-  },
-
-  mascot: {
-    width: '100%',
-    height: '100%',
-    maxWidth: 280,
-    alignSelf: 'center',
-  },
-
-  title: {
-    color: '#FFFFFF',
-    fontSize: 27,
-    fontWeight: '900',
-    textAlign: 'center',
-    lineHeight: 35,
-    marginBottom: 14,
-  },
-
-  description: {
-    color: '#C3BFD7',
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-
-  options: {
-    gap: 11,
-    marginBottom: 22,
-  },
-
-  option: {
-    padding: 17,
-    backgroundColor: '#23283F',
-    borderWidth: 1,
-    borderColor: '#46425D',
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  optionSelected: {
-    backgroundColor: '#4D3D85',
-    borderColor: '#B7A2FF',
-  },
-
-  optionLabel: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    flex: 1,
-  },
-
-  radio: {
-    color: '#C4B5FD',
-    fontSize: 20,
-    marginLeft: 10,
-  },
-
-  footer: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 'auto',
-  },
-
-  back: {
-    borderWidth: 1,
-    borderColor: '#625A88',
-    borderRadius: 12,
-    paddingHorizontal: 23,
-    paddingVertical: 17,
-    justifyContent: 'center',
-  },
-
-  backLabel: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-
-  next: {
-    flex: 1,
-    backgroundColor: '#8061D8',
-    borderRadius: 12,
-    padding: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  nextLabel: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-
-  disabled: {
-    opacity: 0.45,
-  },
+  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', padding: space.xl, gap: space.lg },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg },
+  brand: { flex: 1 },
+  progress: { flexDirection: 'row', gap: space.xs },
+  segment: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: prisma.lavender },
+  segmentActive: { backgroundColor: prisma.accentInk },
+  hero: { ...ui.card, flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingVertical: space.xl },
+  mascotContainer: { width: 192, height: 192, borderRadius: radius.pill, alignItems: 'center',
+    justifyContent: 'center', backgroundColor: prisma.lavender },
+  title: { ...ui.title, textAlign: 'center' },
+  description: { ...ui.body, color: prisma.muted, textAlign: 'center' },
+  options: { gap: space.sm },
+  option: { ...ui.card, minHeight: 52, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  optionLabel: { ...ui.body, flex: 1 },
+  radio: { ...ui.label, color: prisma.accentInk },
+  footer: { flexDirection: 'row', gap: space.md, marginTop: 'auto' },
+  forward: { flex: 1 },
 });

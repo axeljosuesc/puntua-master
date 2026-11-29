@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   NativeStackScreenProps,
@@ -28,6 +28,12 @@ import {
 import type { Session } from '@supabase/supabase-js';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { ContinueButton } from './src/components/DiagnosticUI';
+import { PrismaMark } from './src/components/PrismaArtwork';
+import { fontAssets, fonts, prisma, radius, shadow, size, space, ui } from './src/prisma';
 
 import { supabase } from './lib/supabase';
 import OnboardingScreen from './src/screens/OnboardingScreen';
@@ -83,13 +89,15 @@ function Layout({
   children,
   title,
   subtitle,
+  compact = false,
 }: {
   children: React.ReactNode;
   title: string;
   subtitle?: string;
+  compact?: boolean;
 }) {
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={ui.page}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -98,10 +106,13 @@ function Layout({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          <Text style={styles.brand}>PUNTUA</Text>
+          {!compact && <PrismaMark />}
 
           <View style={styles.card}>
-            <Text style={styles.title}>{title}</Text>
+            <View style={styles.sectionHeading}>
+              {compact && <PrismaMark compact />}
+              <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            </View>
 
             {subtitle ? (
               <Text style={styles.subtitle}>{subtitle}</Text>
@@ -129,7 +140,7 @@ function Field(props: {
       <TextInput
         style={styles.input}
         placeholder={props.label}
-        placeholderTextColor="#8291AA"
+        placeholderTextColor={prisma.muted}
         value={props.value}
         onChangeText={props.setValue}
         secureTextEntry={props.password}
@@ -160,22 +171,9 @@ function Action({
   secondary?: boolean;
 }) {
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      disabled={busy}
-      onPress={onPress}
-      style={[
-        styles.button,
-        secondary && styles.secondaryButton,
-        busy && { opacity: 0.65 },
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator color="#FFFFFF" />
-      ) : (
-        <Text style={styles.buttonText}>{label}</Text>
-      )}
-    </TouchableOpacity>
+    <View style={styles.action}>
+      <ContinueButton label={label} busy={busy} secondary={secondary} onPress={onPress} />
+    </View>
   );
 }
 
@@ -597,6 +595,7 @@ function Home({ session, openDiagnostic, openProfile, exitGuest }: {
 }) {
   return (
     <Layout
+      compact
       title="Bienvenido a PUNTUA"
       subtitle="Tu acompañamiento académico preuniversitario."
     >
@@ -632,7 +631,7 @@ function Profile({ session }: { session: Session }) {
     session.user.user_metadata?.full_name ?? 'Estudiante';
 
   return (
-    <Layout title="Perfil de estudiante">
+    <Layout compact title="Perfil de estudiante">
       <Text style={styles.paragraph}>
         Nombre: {String(name)}
       </Text>
@@ -657,6 +656,7 @@ function Profile({ session }: { session: Session }) {
 // --------------------------------------------------
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recovery, setRecovery] = useState(false);
@@ -741,13 +741,12 @@ export default function App() {
   }
 
   // Pantalla de carga.
-  if (loading || onboardingCompleted === null) {
+  if (loading || onboardingCompleted === null || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator
-          size="large"
-          color="#A78BFA"
-        />
+        <StatusBar style="light" />
+        <PrismaMark compact />
+        <ActivityIndicator accessibilityLabel="Cargando PUNTUA" color={prisma.lime} />
       </View>
     );
   }
@@ -756,6 +755,7 @@ export default function App() {
   if (!onboardingCompleted) {
     return (
       <SafeAreaProvider>
+        <StatusBar style="dark" />
         <OnboardingScreen onComplete={completeOnboarding} />
       </SafeAreaProvider>
     );
@@ -764,7 +764,8 @@ export default function App() {
   // Navegación principal.
   return (
     <SafeAreaProvider>
-      <NavigationContainer
+      <StatusBar style="dark" />
+      <NavigationContainer theme={navigationTheme}
         key={
           recovery
             ? 'recovery'
@@ -849,123 +850,41 @@ export default function App() {
 // CONFIGURACIÓN DE NAVEGACIÓN
 // --------------------------------------------------
 
-const navOptions = {
-  headerStyle: {
-    backgroundColor: '#111A2D',
-  },
-  headerTintColor: '#F8FAFC',
-  contentStyle: {
-    backgroundColor: '#0B1120',
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: prisma.accentInk,
+    background: prisma.crystal,
+    card: prisma.crystal,
+    text: prisma.obsidian,
+    border: prisma.lavender,
+    notification: prisma.violet,
   },
 };
 
-// --------------------------------------------------
-// ESTILOS
-// --------------------------------------------------
+const navOptions = {
+  headerStyle: { backgroundColor: prisma.crystal },
+  headerTintColor: prisma.obsidian,
+  headerTitleStyle: { fontFamily: fonts.strong, fontSize: size.body },
+  contentStyle: { backgroundColor: prisma.crystal },
+};
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: '#0B1120',
-  },
-
-  loading: {
-    flex: 1,
-    backgroundColor: '#0B1120',
-    justifyContent: 'center',
-  },
-
+  loading: { flex: 1, backgroundColor: prisma.artwork, justifyContent: 'center', alignItems: 'center', gap: space.lg },
   content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
-    paddingVertical: 30,
+    width: '100%', maxWidth: 550, alignSelf: 'center', flexGrow: 1, justifyContent: 'center',
+    paddingHorizontal: space.lg, paddingVertical: space.xxl, gap: space.lg,
   },
-
-  brand: {
-    color: '#38BDF8',
-    textAlign: 'center',
-    fontSize: 36,
-    fontWeight: '900',
-    letterSpacing: 3,
-    marginBottom: 25,
-  },
-
-  card: {
-    backgroundColor: '#172238',
-    padding: 22,
-    borderRadius: 18,
-  },
-
-  title: {
-    color: '#FFFFFF',
-    fontSize: 25,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-
-  subtitle: {
-    color: '#B8C6DA',
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 23,
-  },
-
-  field: {
-    marginBottom: 15,
-  },
-
-  label: {
-    color: '#DDE7F3',
-    marginBottom: 7,
-    fontSize: 13,
-  },
-
-  input: {
-    backgroundColor: '#26344D',
-    borderRadius: 10,
-    paddingHorizontal: 13,
-    paddingVertical: 13,
-    color: '#FFFFFF',
-    fontSize: 15,
-  },
-
-  button: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-
-  secondaryButton: {
-    backgroundColor: '#355273',
-  },
-
-  buttonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-
-  link: {
-    color: '#70CAFF',
-    textAlign: 'center',
-    paddingVertical: 12,
-    marginTop: 6,
-  },
-
-  paragraph: {
-    color: '#E2E8F0',
-    fontSize: 15,
-    lineHeight: 23,
-    marginBottom: 15,
-  },
-
-  note: {
-    color: '#AEBBD0',
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 18,
-  },
+  card: { ...ui.card, ...shadow, padding: space.xl, borderRadius: radius.xl },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  title: { ...ui.title, flexShrink: 1 },
+  subtitle: { ...ui.body, color: prisma.muted, marginBottom: space.xl },
+  field: { marginBottom: space.lg },
+  label: { ...ui.caption, color: prisma.obsidian, marginBottom: space.xs },
+  input: ui.input,
+  action: { marginTop: space.sm },
+  link: { ...ui.label, color: prisma.accentInk, textAlign: 'center', paddingVertical: space.md, marginTop: space.xs },
+  paragraph: { ...ui.body, marginBottom: space.md },
+  note: { ...ui.caption, marginTop: space.lg },
 });

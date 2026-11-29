@@ -1,20 +1,15 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFonts } from 'expo-font';
-import { Sora_800ExtraBold } from '@expo-google-fonts/sora/800ExtraBold';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ContinueButton, layout, NebouPlaceholder, ProgressBar } from '../components/DiagnosticUI';
-import { brand, components } from '../data/diagnosticComponents';
+import { AreaLabel, ContinueButton, layout, ProgressBar } from '../components/DiagnosticUI';
+import { Nebou } from '../components/PrismaArtwork';
+import { prisma, radius, size, space, ui } from '../prisma';
+import { components } from '../data/diagnosticComponents';
 import { questions, type OptionId } from '../data/DiagnosticaQuestions';
 import { createAttempt, loadDiagnostic, saveAttempt, saveDraft, type Attempt, type CompletedAttempt, type PriorKnowledge } from '../data/diagnostic';
 import PriorKnowledgeScreen from './PriorKnowledgeScreen';
 import DiagnosticaResultados from './DiagnosticaResultados';
 
-const colors = ['#59369D', '#1750AA', '#A44714', '#126C73'];
-const correctColor = '#11754A';
-const incorrectColor = '#AC2637';
 
 function shuffle<T>(values: T[]) {
   const result = [...values];
@@ -26,7 +21,6 @@ function shuffle<T>(values: T[]) {
 }
 
 export default function DiagnosticaScreen({ userId, onFinish }: { userId?: string; onFinish: () => void }) {
-  useFonts({ Sora_800ExtraBold, Inter_400Regular, Inter_700Bold });
   const [attempt, setAttempt] = useState<Attempt>();
   const [completed, setCompleted] = useState<CompletedAttempt>();
   const [index, setIndex] = useState(0);
@@ -107,7 +101,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
     <SafeAreaView edges={['bottom', 'left', 'right']} style={layout.page}>
       <ScrollView ref={scroll} contentContainerStyle={layout.content}>
         {error !== '' && <Text accessibilityRole="alert" style={layout.error}>{error}</Text>}
-        {loading ? <ActivityIndicator color={brand.university} />
+        {loading ? <ActivityIndicator color={prisma.accentInk} />
           : completed ? <DiagnosticaResultados attempt={completed} busy={busy} onFinish={() => {
             void persist(async () => {
               await saveAttempt(completed, userId);
@@ -117,33 +111,40 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
             : !attempt ? <PriorKnowledgeScreen busy={busy} onStart={start} />
               : (
                 <>
-                  <Text accessibilityRole="header" style={layout.title}>Evaluación diagnóstica</Text>
-                  <Text style={layout.label}>Pregunta {index + 1} de {questions.length} · {Math.round(Object.keys(attempt.answers).length / questions.length * 100)}%</Text>
-                  <ProgressBar value={Math.round(Object.keys(attempt.answers).length / questions.length * 100)} />
-                  <View style={[layout.card, { borderLeftWidth: 5, borderLeftColor: component.color }]}>
-                    <Text style={layout.label}>{component.label}</Text>
-                    <Text style={layout.body}>{question.prompt}</Text>
+                  <View style={styles.progressPanel}>
+                    <Text accessibilityRole="header" style={styles.progressTitle}>Evaluación diagnóstica</Text>
+                    <Text style={styles.progressLabel}>Pregunta {index + 1} de {questions.length} · {Math.round(Object.keys(attempt.answers).length / questions.length * 100)}%</Text>
+                    <ProgressBar value={Math.round(Object.keys(attempt.answers).length / questions.length * 100)} />
                   </View>
-                  <NebouPlaceholder expression={!selected ? 'neutral' : selected === question.correct ? 'happy' : 'encouraging'} />
-                  {selected && (
-                    <Text aria-live="polite" style={layout.label}>
-                      {selected === question.correct ? '¡Correcto!' : 'No es correcto. Aprende de este error'}
-                    </Text>
-                  )}
+                  <View style={[layout.diagnosticCard, { borderLeftWidth: 4, borderLeftColor: component.color }]}>
+                    <AreaLabel label={component.label} color={component.color} />
+                    <Text style={layout.label}>{question.prompt}</Text>
+                  </View>
+                  <View style={styles.mascotRow}>
+                    <Nebou pose={!selected ? 'thinking' : selected === question.correct ? 'celebrating' : 'coaching'} diameter={selected ? 88 : 100} />
+                    {selected && (
+                      <Text aria-live="polite" style={[layout.label, styles.feedback, {
+                        color: selected === question.correct ? prisma.success : prisma.error,
+                      }]}>
+                        {selected === question.correct ? '¡Correcto!' : 'No es correcto. Aprende de este error'}
+                      </Text>
+                    )}
+                  </View>
                   <View style={styles.grid}>
                     {[0, 2].map(offset => (
                       <View key={offset} style={styles.row}>
                         {options[index].slice(offset, offset + 2).map((option, position) => {
                           const chosen = selected === option.id;
                           const revealed = Boolean(selected) && option.id === question.correct;
-                          const color = revealed ? correctColor : chosen ? incorrectColor : colors[offset + position];
+                          const feedback = revealed ? styles.correct : chosen ? styles.incorrect : undefined;
                           const status = revealed ? (chosen ? '✓ Tu respuesta' : '✓ Respuesta correcta') : chosen ? '✕ Tu respuesta' : '';
                           return (
                             <Pressable key={option.id} accessibilityRole="button" aria-pressed={chosen}
                               disabled={Boolean(selected) || busy} onPress={() => answer(option.id)}
-                              style={[styles.option, { backgroundColor: color }]}>
+                              style={({ pressed }) => [styles.option, pressed && ui.selected, feedback]}>
+                              <Text aria-hidden style={[styles.optionIndex, chosen && styles.chosenIndex]}>{offset + position + 1}</Text>
                               <Text style={styles.optionText}>{option.label}</Text>
-                              {status !== '' && <Text style={styles.optionText}>{status}</Text>}
+                              {status !== '' && <Text style={[ui.caption, { color: revealed ? prisma.success : prisma.error }]}>{status}</Text>}
                             </Pressable>
                           );
                         })}
@@ -159,8 +160,18 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
 }
 
 const styles = StyleSheet.create({
-  grid: { gap: 10 },
-  row: { flexDirection: 'row', gap: 10 },
-  option: { flex: 1, minHeight: 80, padding: 12, borderRadius: 12, justifyContent: 'center', gap: 6 },
-  optionText: { color: brand.white, fontSize: 15, fontFamily: 'Inter_700Bold' },
+  progressPanel: { backgroundColor: prisma.obsidian, padding: space.lg, borderRadius: radius.lg, gap: space.sm },
+  progressTitle: { ...ui.title, color: prisma.crystal },
+  progressLabel: { ...ui.caption, color: prisma.crystal },
+  mascotRow: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
+  feedback: { flex: 1 },
+  grid: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm },
+  option: { ...ui.card, flex: 1, minWidth: 0, minHeight: 91, padding: space.md, borderRadius: radius.md, gap: space.xs, justifyContent: 'flex-start' },
+  optionIndex: { ...ui.caption, alignSelf: 'flex-start', minWidth: 24, borderRadius: radius.sm, overflow: 'hidden',
+    paddingHorizontal: space.sm, backgroundColor: prisma.lavender, color: prisma.obsidian },
+  chosenIndex: { backgroundColor: prisma.violet },
+  optionText: { ...ui.body, fontSize: size.small, lineHeight: 20 },
+  correct: { backgroundColor: prisma.successSurface, borderColor: prisma.success },
+  incorrect: { backgroundColor: prisma.errorSurface, borderColor: prisma.error },
 });
