@@ -1,4 +1,4 @@
-export const brand = { night: '#101D35', university: '#1746A2', electric: '#3478F6', white: '#1d1f2a' };
+export const brand = { night: '#101D35', university: '#1746A2', electric: '#3478F6', white: '#ffffff' };
 
 export const components = [
   {
@@ -77,7 +77,7 @@ export const components = [
     "id": "social",
     "label": "Ciencias Sociales",
     "color": "#E5AE24",
-    "icon": "◎",
+    "icon": "♚",
     "topics": [
       {
         "id": "social-1",
@@ -145,7 +145,7 @@ export const components = [
     "id": "science",
     "label": "Ciencias Naturales",
     "color": "#269B62",
-    "icon": "⚗",
+    "icon": "⚛",
     "topics": [
       {
         "id": "science-1",
