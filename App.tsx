@@ -43,11 +43,13 @@ type GuestRoutes = {
   Register: undefined;
   Forgot: undefined;
   Diagnostic: undefined;
+  Home: undefined;
 };
 
 type UserRoutes = {
   Home: undefined;
   Profile: undefined;
+  Diagnostic: undefined;
 };
 
 type ResetRoutes = {
@@ -587,12 +589,11 @@ function Reset({
 // PANTALLA: INICIO
 // --------------------------------------------------
 
-function Home({
-  navigation,
-  session,
-}: {
-  navigation: any;
-  session: Session;
+function Home({ session, openDiagnostic, openProfile, exitGuest }: {
+  session?: Session;
+  openDiagnostic: () => void;
+  openProfile?: () => void;
+  exitGuest?: () => void;
 }) {
   return (
     <Layout
@@ -600,27 +601,24 @@ function Home({
       subtitle="Tu acompañamiento académico preuniversitario."
     >
       <Text style={styles.paragraph}>
-        Cuenta: {session.user.email}
+        {session ? 'Cuenta: ' + session.user.email : 'Modo invitado'}
       </Text>
 
       <Text style={styles.paragraph}>
         Próximamente: banco de preguntas, materias, rangos y estadísticas.
       </Text>
 
-      <Action
-        label="Ver mi perfil"
-        onPress={() => navigation.navigate('Profile')}
-      />
+      <Action label="Evaluación diagnóstica" onPress={openDiagnostic} />
+      {openProfile && <Action label="Ver mi perfil" onPress={openProfile} />}
 
-      <Action
-        label="Cerrar sesión"
-        secondary
-        onPress={async () => {
+      {session ? (
+        <Action label="Cerrar sesión" secondary onPress={async () => {
           const { error } = await supabase.auth.signOut();
-
           if (error) showError(error);
-        }}
-      />
+        }} />
+      ) : (
+        <Action label="Volver al acceso" secondary onPress={() => exitGuest?.()} />
+      )}
     </Layout>
   );
 }
@@ -790,9 +788,15 @@ export default function App() {
               name="Home"
               options={{ title: 'Inicio' }}
             >
-              {(props) => (
-                <Home {...props} session={session} />
+              {({ navigation }) => (
+                <Home session={session}
+                  openDiagnostic={() => navigation.navigate('Diagnostic')}
+                  openProfile={() => navigation.navigate('Profile')} />
               )}
+            </UserStack.Screen>
+
+            <UserStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
+              {({ navigation }) => <DiagnosticaScreen userId={session.user.id} onFinish={() => navigation.popTo('Home')} />}
             </UserStack.Screen>
 
             <UserStack.Screen
@@ -823,12 +827,17 @@ export default function App() {
               {() => <Forgot setRecovery={setRecovery} />}
             </GuestStack.Screen>
 
-            {/* Diagnóstico: pantalla independiente */}
-            <GuestStack.Screen
-              name="Diagnostic"
-              component={DiagnosticaScreen}
-              options={{ title: 'Diagnóstico inicial' }}
-            />
+            <GuestStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
+              {({ navigation }) => <DiagnosticaScreen onFinish={() => navigation.reset({
+                index: 0, routes: [{ name: 'Home' }],
+              })} />}
+            </GuestStack.Screen>
+            <GuestStack.Screen name="Home" options={{ title: 'Inicio' }}>
+              {({ navigation }) => (
+                <Home openDiagnostic={() => navigation.navigate('Diagnostic')}
+                  exitGuest={() => navigation.reset({ index: 0, routes: [{ name: 'Login' }] })} />
+              )}
+            </GuestStack.Screen>
           </GuestStack.Navigator>
         )}
       </NavigationContainer>
