@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
@@ -35,7 +35,9 @@ import { ContinueButton } from './src/components/DiagnosticUI';
 import { PrismaMark } from './src/components/PrismaArtwork';
 import { fontAssets, fonts, prisma, radius, shadow, size, space, ui } from './src/prisma';
 
-import { supabase } from './lib/supabase';
+import { diagnosticDestination } from './src/data/diagnosticStatus';
+import { AuthProvider,useAuth } from './src/auth/AuthProvider';
+import { changePassword, closeSession, register, signIn, cooldown, limited, Purpose, recoveryKey, remaining, sendCode, verify } from './src/auth/service';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 
 import DiagnosticaScreen from './src/screens/DiagnosticaScreen';
@@ -45,6 +47,7 @@ import DiagnosticaScreen from './src/screens/DiagnosticaScreen';
 // --------------------------------------------------
 
 type GuestRoutes = {
+  ConfirmEmail: {email:string};
   Login: undefined;
   Register: undefined;
   Forgot: undefined;
@@ -53,6 +56,7 @@ type GuestRoutes = {
 };
 
 type UserRoutes = {
+  Entry: undefined;
   Home: undefined;
   Profile: undefined;
   Diagnostic: undefined;
@@ -75,7 +79,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function showError(error: unknown) {
   Alert.alert(
     'No se pudo completar',
-    error instanceof Error
+    limited(error) ? 'Demasiadas solicitudes. Espera antes de volver a intentar.' : error instanceof Error
       ? error.message
       : 'Inténtalo nuevamente.'
   );
@@ -166,13 +170,19 @@ function Action({
   secondary = false,
 }: {
   label: string;
-  onPress: () => void;
+  onPress: () => void | Promise<void>;
   busy?: boolean;
   secondary?: boolean;
 }) {
+  const locked = useRef(false);
+  async function press() {
+    if (locked.current || busy) return;
+    locked.current = true;
+    try { await onPress(); } finally { locked.current = false; }
+  }
   return (
     <View style={styles.action}>
-      <ContinueButton label={label} busy={busy} secondary={secondary} onPress={onPress} />
+      <ContinueButton label={label} busy={busy} secondary={secondary} onPress={press} />
     </View>
   );
 }
@@ -201,6 +211,7 @@ function LinkText({
 function Login({
   navigation,
 }: NativeStackScreenProps<GuestRoutes, 'Login'>) {
+  const {setGuest,setReady}=useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -216,12 +227,12 @@ function Login({
     setBusy(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
+      const { error } = await signIn(email.trim().toLowerCase(),password);
 
+      if (error?.code === "email_not_confirmed") { navigation.navigate("ConfirmEmail",{email:email.trim().toLowerCase()}); return; }
       if (error) throw error;
+      setGuest(false);
+      setReady(true);
     } catch (e) {
       showError(e);
     } finally {
@@ -261,7 +272,7 @@ function Login({
 
 <LinkText
   label="Entrar como invitado"
-  onPress={() => navigation.navigate('Diagnostic')}
+  onPress={() => {setGuest(true); navigation.navigate('Diagnostic');}}
 />
 
       <LinkText
@@ -310,27 +321,14 @@ function Register({
     setBusy(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
-        password,
-        options: {
-          data: {
-            full_name: name.trim(),
-          },
-        },
-      });
+      const { data, error } = await register(email.trim().toLowerCase(),password,name.trim());
 
       if (error) throw error;
 
-      Alert.alert(
-        'Registro enviado',
-        data.session
-          ? 'Tu cuenta está activa.'
-          : 'Revisa tu correo y confirma tu dirección. Después inicia sesión.'
-      );
-
       if (!data.session) {
-        navigation.navigate('Login');
+        const address=email.trim().toLowerCase();
+        cooldown(address,'email');
+        navigation.replace('ConfirmEmail',{email:address});
       }
     } catch (e) {
       showError(e);
@@ -389,125 +387,59 @@ function Register({
 // PANTALLA: RECUPERAR CONTRASEÑA
 // --------------------------------------------------
 
-function Forgot({
-  setRecovery,
-}: {
-  setRecovery: (v: boolean) => void;
-}) {
-  const [email, setEmail] = useState('');
-  const [token, setToken] = useState('');
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  async function send() {
-    if (!emailPattern.test(email.trim())) {
-      return Alert.alert(
-        'Correo',
-        'Introduce un correo válido.'
-      );
-    }
-
-    setBusy(true);
-
+function OtpScreen({ purpose, address = '' }: { purpose: Purpose; address?: string }) {
+  const {setRecovery,setChecking,setReady,setGuest} = useAuth();
+  const [email,setEmail] = useState(address);
+  const [token,setToken] = useState('');
+  const [sent,setSent] = useState(Boolean(address));
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const [,tick] = useState(0);
+  const lock = useRef(false);
+  const normalized = email.trim().toLowerCase();
+  const wait = remaining(normalized,purpose);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setInterval(() => tick(n => n+1), 500);
+    return () => clearInterval(timer);
+  },[wait]);
+  async function submit(check: boolean) {
+    if (lock.current || (!check && wait)) return;
+    if (!emailPattern.test(normalized)) return setMessage('Escribe un correo válido.');
+    if (check && !/^\d{6}$/.test(token.trim())) return setMessage('Introduce los 6 dígitos del código.');
+    lock.current=true; setBusy(true); setMessage('');
     try {
-      const { error } =
-        await supabase.auth.resetPasswordForEmail(
-          email.trim().toLowerCase()
-        );
-
-      if (error) throw error;
-
-      setSent(true);
-
-      Alert.alert(
-        'Solicitud recibida',
-        'Si la cuenta existe, recibirás un código de recuperación por correo.'
-      );
-    } catch (e) {
-      showError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verify() {
-    if (!token.trim()) {
-      return Alert.alert(
-        'Código',
-        'Escribe el código recibido.'
-      );
-    }
-
-    setBusy(true);
-
-    try {
-      // Mantener visible la pantalla de nueva contraseña cuando llegue SIGNED_IN.
-      setRecovery(true);
-
-      const { error } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: token.trim(),
-        type: 'recovery',
-      });
-
-      if (error) {
-        setRecovery(false);
-        throw error;
+      if (check) {
+        setChecking(true);
+        if (purpose === 'recovery') await AsyncStorage.setItem(recoveryKey,'pending');
+        const session = await verify(normalized,token.trim(),purpose);
+        if (purpose === 'recovery') {
+          setRecovery(true);
+          await AsyncStorage.setItem(recoveryKey,session.user.id);
+        }
+        setGuest(false); setReady(true);
+      } else {
+        await sendCode(normalized,purpose);
+        setSent(true); setMessage('Revisa tu correo para obtener el código.');
       }
-    } catch (e) {
-      setRecovery(false);
-      showError(e);
+    } catch(e) {
+      if (limited(e)) cooldown(normalized,purpose);
+      setMessage(limited(e) ? 'Demasiadas solicitudes. Espera antes de volver a intentar.' :
+        check ? 'No se pudo verificar. Comprueba el código, su vigencia y tu conexión.' :
+        'No se pudo enviar el correo. Revisa tu conexión y vuelve a intentar.');
     } finally {
-      setBusy(false);
+      setChecking(false); lock.current=false; setBusy(false);
     }
   }
-
-  return (
-    <Layout
-      title="Recuperar contraseña"
-      subtitle="Recibe un código para restablecer tu cuenta."
-    >
-      <Field
-        label="Correo electrónico"
-        value={email}
-        setValue={setEmail}
-        email
-      />
-
-      <Action
-        label={sent ? 'Reenviar código' : 'Enviar código'}
-        onPress={send}
-        busy={busy}
-      />
-
-      {sent && (
-        <>
-          <Field
-            label="Código recibido por correo"
-            value={token}
-            setValue={setToken}
-          />
-
-          <Action
-            label="Verificar código"
-            onPress={verify}
-            busy={busy}
-            secondary
-          />
-        </>
-      )}
-
-      <Text style={styles.note}>
-        Necesitas configurar la plantilla de recuperación de Supabase
-        para que incluya el código (ver README).
-      </Text>
-    </Layout>
-  );
+  return <Layout title={purpose === 'email' ? 'Confirmar correo' : 'Recuperar contraseña'}>
+    {sent ? <Text style={styles.paragraph}>{normalized}</Text> : <Field label="Correo electrónico" email value={email} setValue={setEmail}/>}
+    {sent && <><Field label="Código de 6 dígitos" value={token} setValue={setToken}/>
+      <Action label="Verificar código" busy={busy} onPress={() => submit(true)}/></>}
+    {wait ? <Text accessibilityRole="text" style={styles.note}>Podrás solicitar otro código en {wait} s.</Text> :
+      <Action label={sent ? 'Reenviar código' : 'Enviar código'} secondary busy={busy} onPress={() => submit(false)}/>}
+    {!!message && <Text accessibilityRole="alert" style={styles.note}>{message}</Text>}
+  </Layout>;
 }
-
-// --------------------------------------------------
-// PANTALLA: RESTABLECER CONTRASEÑA
-// --------------------------------------------------
 
 function Reset({
   finish,
@@ -518,7 +450,12 @@ function Reset({
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [changed,setChanged] = useState(false);
   async function submit() {
+    if (changed) {
+      try { await finish(); } catch(e) { showError(e); }
+      return;
+    }
     if (password.length < 8) {
       return Alert.alert(
         'Contraseña',
@@ -536,12 +473,11 @@ function Reset({
     setBusy(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password,
-      });
+      const { error } = await changePassword(password);
 
       if (error) throw error;
 
+      setChanged(true);
       await finish();
 
       Alert.alert(
@@ -575,7 +511,7 @@ function Reset({
       />
 
       <Action
-        label="Guardar contraseña"
+        label={changed ? "Contraseña actualizada · cerrar sesión" : "Guardar contraseña"}
         onPress={submit}
         busy={busy}
       />
@@ -612,7 +548,7 @@ function Home({ session, openDiagnostic, openProfile, exitGuest }: {
 
       {session ? (
         <Action label="Cerrar sesión" secondary onPress={async () => {
-          const { error } = await supabase.auth.signOut();
+          const { error } = await closeSession();
           if (error) showError(error);
         }} />
       ) : (
@@ -655,12 +591,28 @@ function Profile({ session }: { session: Session }) {
 // APLICACIÓN PRINCIPAL
 // --------------------------------------------------
 
-export default function App() {
-  const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [recovery, setRecovery] = useState(false);
+function AcademicEntry({userId,navigation}:{userId:string;navigation:NativeStackScreenProps<UserRoutes,'Entry'>['navigation']}) {
+  const [retry,setRetry]=useState(0);
+  const [failed,setFailed]=useState(false);
+  const {setGuest}=useAuth();
+  useEffect(()=>{
+    let active=true;
+    void diagnosticDestination(userId).then(route => {
+      if (active) navigation.replace(route);
+    }).catch(() => { if (active) setFailed(true); });
+    return ()=>{active=false;};
+  },[userId,navigation,retry]);
+  return <Layout title="Progreso diagnóstico">{failed ? <>
+    <Text style={styles.note}>No se pudo consultar tu progreso.</Text>
+    <Action label="Reintentar" onPress={()=>{setFailed(false); setRetry(n=>n+1);}}/>
+    <Action label="Acceder al modo invitado" secondary onPress={()=>setGuest(true)}/>
+  </> : <ActivityIndicator/>}</Layout>;
+}
 
+export default function App(){return <AuthProvider><Root/></AuthProvider>;}
+function Root() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const {session,recovery,setRecovery,setGuest}=useAuth();
   const [onboardingCompleted, setOnboardingCompleted] =
     useState<boolean | null>(null);
 
@@ -693,36 +645,13 @@ export default function App() {
     };
   }, []);
 
-  // Comprobar sesión de Supabase.
-  useEffect(() => {
-    let active = true;
-
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!active) return;
-
-      if (error) showError(error);
-
-      setSession(data.session);
-      setLoading(false);
-    });
-
-    const { data: listener } =
-      supabase.auth.onAuthStateChange((_event, next) => {
-        setSession(next);
-      });
-
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-
   // Finalizar recuperación de contraseña.
   async function finishRecovery() {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await closeSession();
 
     if (error) throw error;
 
+    await AsyncStorage.removeItem(recoveryKey);
     setRecovery(false);
   }
 
@@ -741,7 +670,7 @@ export default function App() {
   }
 
   // Pantalla de carga.
-  if (loading || onboardingCompleted === null || (!fontsLoaded && !fontError)) {
+  if (onboardingCompleted === null || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
         <StatusBar style="light" />
@@ -770,7 +699,7 @@ export default function App() {
           recovery
             ? 'recovery'
             : session
-              ? 'user'
+              ? session.user.id
               : 'guest'
         }
       >
@@ -785,6 +714,7 @@ export default function App() {
           </ResetStack.Navigator>
         ) : session ? (
           <UserStack.Navigator screenOptions={navOptions}>
+            <UserStack.Screen name="Entry" options={{headerShown:false}}>{({navigation})=><AcademicEntry userId={session.user.id} navigation={navigation}/>}</UserStack.Screen>
             <UserStack.Screen
               name="Home"
               options={{ title: 'Inicio' }}
@@ -797,7 +727,7 @@ export default function App() {
             </UserStack.Screen>
 
             <UserStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
-              {({ navigation }) => <DiagnosticaScreen userId={session.user.id} onFinish={() => navigation.popTo('Home')} />}
+              {({ navigation }) => <DiagnosticaScreen userId={session.user.id} onFinish={() => navigation.reset({index:0,routes:[{name:'Home'}]})} />}
             </UserStack.Screen>
 
             <UserStack.Screen
@@ -825,9 +755,10 @@ export default function App() {
               name="Forgot"
               options={{ title: 'Recuperación' }}
             >
-              {() => <Forgot setRecovery={setRecovery} />}
+              {() => <OtpScreen purpose="recovery" />}
             </GuestStack.Screen>
 
+            <GuestStack.Screen name="ConfirmEmail" options={{title:"Confirmar correo"}}>{({route})=><OtpScreen purpose="email" address={route.params.email}/>}</GuestStack.Screen>
             <GuestStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
               {({ navigation }) => <DiagnosticaScreen onFinish={() => navigation.reset({
                 index: 0, routes: [{ name: 'Home' }],
@@ -836,7 +767,7 @@ export default function App() {
             <GuestStack.Screen name="Home" options={{ title: 'Inicio' }}>
               {({ navigation }) => (
                 <Home openDiagnostic={() => navigation.navigate('Diagnostic')}
-                  exitGuest={() => navigation.reset({ index: 0, routes: [{ name: 'Login' }] })} />
+                  exitGuest={() => {setGuest(false); navigation.reset({ index: 0, routes: [{ name: 'Login' }] });}} />
               )}
             </GuestStack.Screen>
           </GuestStack.Navigator>
