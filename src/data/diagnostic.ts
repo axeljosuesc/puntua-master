@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { supabase } from '../../lib/supabase';
+import { client } from '../../lib/supabase';
 import { components, type ComponentId } from './diagnosticComponents';
 import { questions, type OptionId } from './DiagnosticaQuestions';
 
@@ -70,7 +70,7 @@ export async function saveAttempt(attempt: CompletedAttempt, userId?: string) {
   await AsyncStorage.setItem(localKey(attempt.studentId) + ':' + attempt.id,
     JSON.stringify({ ...attempt, summary: summarize(attempt) }));
   if (userId) {
-    const { error } = await supabase.rpc('submit_diagnostic', {
+    const { error } = await client().rpc('submit_diagnostic', {
       attempt_id: attempt.id, started_at: attempt.startedAt, finished_at: attempt.completedAt,
       prior: attempt.prior, answers: attempt.answers,
     });
