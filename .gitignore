@@ -45,3 +45,6 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+
+# Paquete local de referencia de las pantallas
+/puntua-ui/
