@@ -1,20 +1,20 @@
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { prisma, radius } from '../prisma';
 
-const logo: ImageSourcePropType = require('../../lib/puntualogo.png');
-const symbol: ImageSourcePropType = require('../../lib/puntuaisotipo.png');
+const logo: ImageSourcePropType = require('../../assets/puntualogo.png');
+const symbol: ImageSourcePropType = require('../../assets/puntuaisotipo.png');
 
 export const nebou = {
-  greeting: require('../../nebou_inicio/nebousaludando.png'),
-  objective: require('../../nebou_inicio/neboupensativo.png'),
-  discovery: require('../../nebou_inicio/nebousorprendido.png'),
-  learning: require('../../nebou_inicio/nebouaprendiendo.png'),
-  progress: require('../../nebou_inicio/neboulike.png'),
-  ready: require('../../nebou_inicio/nebouesperando.png'),
-  introduction: require('../../nebou_diagnostico/neboufocoluz.png'),
-  thinking: require('../../nebou_diagnostico/neboupreguntandose.png'),
-  celebrating: require('../../nebou_diagnostico/nebouaplaudiendoi.png'),
-  coaching: require('../../nebou_diagnostico/nebouconresultadosmalos.png'),
+  greeting: require('../../assets/nebou_inicio/nebousaludando.png'),
+  objective: require('../../assets/nebou_inicio/neboupensativo.png'),
+  discovery: require('../../assets/nebou_inicio/nebousorprendido.png'),
+  learning: require('../../assets/nebou_inicio/nebouaprendiendo.png'),
+  progress: require('../../assets/nebou_inicio/neboulike.png'),
+  ready: require('../../assets/nebou_inicio/nebouesperando.png'),
+  introduction: require('../../assets/nebou_diagnostico/neboufocoluz.png'),
+  thinking: require('../../assets/nebou_diagnostico/neboupreguntandose.png'),
+  celebrating: require('../../assets/nebou_diagnostico/nebouaplaudiendoi.png'),
+  coaching: require('../../assets/nebou_diagnostico/nebouconresultadosmalos.png'),
 } satisfies Record<string, ImageSourcePropType>;
 
 export function PrismaMark({ compact = false }: { compact?: boolean }) {
