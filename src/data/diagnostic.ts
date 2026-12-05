@@ -53,12 +53,13 @@ function newId() {
 }
 
 const guestKey = 'puntua:diagnostic:guest-id';
+export const readGuestId = () => AsyncStorage.getItem(guestKey);
 const localKey = (studentId: string) => 'puntua:diagnostic:v1:' + studentId;
 
 export async function createAttempt(prior: PriorKnowledge, userId?: string): Promise<Attempt> {
   let studentId = userId;
   if (!studentId) {
-    studentId = await AsyncStorage.getItem(guestKey) ?? 'guest-' + newId();
+    studentId = await readGuestId() ?? 'guest-' + newId();
     await AsyncStorage.setItem(guestKey, studentId);
   }
   const attempt = { id: newId(), studentId, prior, startedAt: new Date().toISOString(), answers: {} };
@@ -85,7 +86,7 @@ export async function saveDraft(attempt: Attempt) {
 }
 
 export async function loadDiagnostic(userId?: string): Promise<Attempt | CompletedAttempt | undefined> {
-  const studentId = userId ?? await AsyncStorage.getItem(guestKey);
+  const studentId = userId ?? await readGuestId();
   if (!studentId) return;
   const prefix = localKey(studentId);
   const draft = await AsyncStorage.getItem(prefix + ':draft');

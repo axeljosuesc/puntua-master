@@ -1,0 +1,60 @@
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { Action, C, S } from '../components/PuntuaVisualUI';
+import { knowledgeAreaIds, knowledgeAreas, type KnowledgeArea } from '../data/knowledgeAreas';
+
+export default function AreaConocimientoScreen({ onSave, onExit }: {
+  onSave: (area: KnowledgeArea) => Promise<void>;
+  onExit: () => void;
+}) {
+  const [selected, setSelected] = useState<KnowledgeArea>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const lock = useRef(false);
+
+  async function save() {
+    if (!selected || lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(selected);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'No se pudo guardar tu área. Vuelve a intentarlo.');
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={S.safe}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={[S.content, { padding: 16, gap: 12 }]}>
+        <Text accessibilityRole="header" style={S.title}>¿A qué Área de Conocimiento postulas?</Text>
+        <Text style={S.body}>Selecciona el área en la que deseas enfocar tu preparación universitaria.</Text>
+        <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+          {knowledgeAreaIds.map(id => {
+            const { title, color } = knowledgeAreas[id];
+            const checked = selected === id;
+            return (
+              <Pressable key={id} accessibilityRole="radio" aria-checked={checked} accessibilityState={{ checked, disabled: saving }}
+                disabled={saving} onPress={() => { setSelected(id); setError(''); }}
+                style={[S.panel, S.row, { minHeight: 48, borderWidth: 1, borderColor: checked ? C.violet : C.line }]}>
+                <View style={{ width: 7, height: 24, borderRadius: 4, backgroundColor: color }} />
+                <Text style={[S.strong, S.flex]}>{title}</Text>
+                <Text style={[S.strong, { color: C.lime }]}>{checked ? '✓' : '○'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
+        <Action label={saving ? 'Guardando…' : error ? 'Reintentar' : 'Continuar'}
+          onPress={() => void save()} disabled={!selected || saving} />
+        <Action label="Salir" onPress={onExit} disabled={saving} secondary />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

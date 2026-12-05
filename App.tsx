@@ -35,30 +35,34 @@ import { ContinueButton } from './src/components/DiagnosticUI';
 import { PrismaMark } from './src/components/PrismaArtwork';
 import { fontAssets, fonts, prisma, radius, shadow, size, space, ui } from './src/prisma';
 
+import { loadDiagnostic } from './src/data/diagnostic';
 import { diagnosticDestination } from './src/data/diagnosticStatus';
 import { AuthProvider,useAuth } from './src/auth/AuthProvider';
 import { changePassword, closeSession, register, signIn, cooldown, limited, Purpose, recoveryKey, remaining, sendCode, verify } from './src/auth/service';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 
 import DiagnosticaScreen from './src/screens/DiagnosticaScreen';
+import PuntuaVisualNavigator, { type VisualRoutes } from './src/navigation/PuntuaVisualNavigator';
 
 // --------------------------------------------------
 // TIPOS Y NAVEGACIÓN
 // --------------------------------------------------
 
 type GuestRoutes = {
+  GuestEntry: undefined;
   ConfirmEmail: {email:string};
   Login: undefined;
   Register: undefined;
   Forgot: undefined;
   Diagnostic: undefined;
   Home: undefined;
+  HubVisual: { initial: keyof VisualRoutes };
 };
 
 type UserRoutes = {
   Entry: undefined;
   Home: undefined;
-  Profile: undefined;
+  HubVisual: { initial: keyof VisualRoutes };
   Diagnostic: undefined;
 };
 
@@ -272,7 +276,7 @@ function Login({
 
 <LinkText
   label="Entrar como invitado"
-  onPress={() => {setGuest(true); navigation.navigate('Diagnostic');}}
+  onPress={() => {setGuest(true); navigation.navigate('GuestEntry');}}
 />
 
       <LinkText
@@ -523,10 +527,10 @@ function Reset({
 // PANTALLA: INICIO
 // --------------------------------------------------
 
-function Home({ session, openDiagnostic, openProfile, exitGuest }: {
+function Home({ session, openDiagnostic, openVisual, exitGuest }: {
   session?: Session;
   openDiagnostic: () => void;
-  openProfile?: () => void;
+  openVisual: (section: keyof VisualRoutes) => void;
   exitGuest?: () => void;
 }) {
   return (
@@ -539,12 +543,11 @@ function Home({ session, openDiagnostic, openProfile, exitGuest }: {
         {session ? 'Cuenta: ' + session.user.email : 'Modo invitado'}
       </Text>
 
-      <Text style={styles.paragraph}>
-        Próximamente: banco de preguntas, materias, rangos y estadísticas.
-      </Text>
-
       <Action label="Evaluación diagnóstica" onPress={openDiagnostic} />
-      {openProfile && <Action label="Ver mi perfil" onPress={openProfile} />}
+      <Action label="Libro de aprendizaje" onPress={() => openVisual('Libro')} />
+      <Action label="Misiones" onPress={() => openVisual('Misiones')} />
+      <Action label="Tienda" onPress={() => openVisual('Tienda')} />
+      <Action label="Ver mi perfil" onPress={() => openVisual('Perfil')} />
 
       {session ? (
         <Action label="Cerrar sesión" secondary onPress={async () => {
@@ -554,35 +557,6 @@ function Home({ session, openDiagnostic, openProfile, exitGuest }: {
       ) : (
         <Action label="Volver al acceso" secondary onPress={() => exitGuest?.()} />
       )}
-    </Layout>
-  );
-}
-
-// --------------------------------------------------
-// PANTALLA: PERFIL
-// --------------------------------------------------
-
-function Profile({ session }: { session: Session }) {
-  const name =
-    session.user.user_metadata?.full_name ?? 'Estudiante';
-
-  return (
-    <Layout compact title="Perfil de estudiante">
-      <Text style={styles.paragraph}>
-        Nombre: {String(name)}
-      </Text>
-
-      <Text style={styles.paragraph}>
-        Correo: {session.user.email}
-      </Text>
-
-      <Text style={styles.paragraph}>
-        Rango inicial: Postulante
-      </Text>
-
-      <Text style={styles.note}>
-        El perfil académico y las estadísticas se añadirán en la siguiente fase.
-      </Text>
     </Layout>
   );
 }
@@ -598,7 +572,9 @@ function AcademicEntry({userId,navigation}:{userId:string;navigation:NativeStack
   useEffect(()=>{
     let active=true;
     void diagnosticDestination(userId).then(route => {
-      if (active) navigation.replace(route);
+      if (!active) return;
+      if (route === 'Home') navigation.replace('HubVisual', { initial: 'Libro' });
+      else navigation.replace('Diagnostic');
     }).catch(() => { if (active) setFailed(true); });
     return ()=>{active=false;};
   },[userId,navigation,retry]);
@@ -607,6 +583,19 @@ function AcademicEntry({userId,navigation}:{userId:string;navigation:NativeStack
     <Action label="Reintentar" onPress={()=>{setFailed(false); setRetry(n=>n+1);}}/>
     <Action label="Acceder al modo invitado" secondary onPress={()=>setGuest(true)}/>
   </> : <ActivityIndicator/>}</Layout>;
+}
+
+function GuestEntry({ navigation }: NativeStackScreenProps<GuestRoutes, 'GuestEntry'>) {
+  useEffect(() => {
+    let active = true;
+    void loadDiagnostic().then(record => {
+      if (!active) return;
+      if (record && 'completedAt' in record) navigation.replace('HubVisual', { initial: 'Libro' });
+      else navigation.replace('Diagnostic');
+    }).catch(() => { if (active) navigation.replace('Diagnostic'); });
+    return () => { active = false; };
+  }, [navigation]);
+  return <Layout title="Progreso diagnóstico"><ActivityIndicator /></Layout>;
 }
 
 export default function App(){return <AuthProvider><Root/></AuthProvider>;}
@@ -722,19 +711,19 @@ function Root() {
               {({ navigation }) => (
                 <Home session={session}
                   openDiagnostic={() => navigation.navigate('Diagnostic')}
-                  openProfile={() => navigation.navigate('Profile')} />
+                  openVisual={(initial) => navigation.navigate('HubVisual', { initial })} />
               )}
             </UserStack.Screen>
 
             <UserStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
-              {({ navigation }) => <DiagnosticaScreen userId={session.user.id} onFinish={() => navigation.reset({index:0,routes:[{name:'Home'}]})} />}
+              {({ navigation }) => <DiagnosticaScreen userId={session.user.id} onFinish={() => navigation.reset({index:0,routes:[{name:'HubVisual',params:{initial:'Libro'}}]})} />}
             </UserStack.Screen>
 
-            <UserStack.Screen
-              name="Profile"
-              options={{ title: 'Mi perfil' }}
-            >
-              {() => <Profile session={session} />}
+            <UserStack.Screen name="HubVisual" options={{ headerShown: false }}>
+              {({ route, navigation }) => <PuntuaVisualNavigator key={session.user.id}
+                userId={session.user.id} initial={route.params.initial}
+                onAccount={() => navigation.navigate('Home')}
+                onExit={() => { void closeSession().then(({ error }) => { if (error) showError(error); }).catch(showError); }} />}
             </UserStack.Screen>
           </UserStack.Navigator>
         ) : (
@@ -759,16 +748,23 @@ function Root() {
             </GuestStack.Screen>
 
             <GuestStack.Screen name="ConfirmEmail" options={{title:"Confirmar correo"}}>{({route})=><OtpScreen purpose="email" address={route.params.email}/>}</GuestStack.Screen>
+            <GuestStack.Screen name="GuestEntry" component={GuestEntry} options={{ headerShown: false }} />
             <GuestStack.Screen name="Diagnostic" options={{ title: 'Diagnóstico inicial' }}>
               {({ navigation }) => <DiagnosticaScreen onFinish={() => navigation.reset({
-                index: 0, routes: [{ name: 'Home' }],
+                index: 0, routes: [{ name: 'HubVisual', params: { initial: 'Libro' } }],
               })} />}
             </GuestStack.Screen>
             <GuestStack.Screen name="Home" options={{ title: 'Inicio' }}>
               {({ navigation }) => (
                 <Home openDiagnostic={() => navigation.navigate('Diagnostic')}
+                  openVisual={(initial) => navigation.navigate('HubVisual', { initial })}
                   exitGuest={() => {setGuest(false); navigation.reset({ index: 0, routes: [{ name: 'Login' }] });}} />
               )}
+            </GuestStack.Screen>
+            <GuestStack.Screen name="HubVisual" options={{ headerShown: false }}>
+              {({ route, navigation }) => <PuntuaVisualNavigator initial={route.params.initial}
+                onAccount={() => navigation.navigate('Home')}
+                onExit={() => { setGuest(false); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }} />}
             </GuestStack.Screen>
           </GuestStack.Navigator>
         )}
