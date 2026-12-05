@@ -4,7 +4,7 @@
     "slug": "puntua",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./lib/puntuaisotipo.png",
+    "icon": "./assets/puntuaisotipo.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -13,7 +13,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./lib/puntuaisotipo.png"
+      "favicon": "./assets/puntuaisotipo.png"
     },
     "plugins": [
       "expo-status-bar",
