@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
 import { baseProfile, loadProfile, rankForResult } from '../data/puntuaVisualProfile';
+import { rankArtwork } from '../components/AcademicArtwork';
+import { rankIntervals } from '../data/academicPerformance';
 import { ranks, subjects } from '../data/puntuaVisualMock';
 import { knowledgeAreas } from '../data/knowledgeAreas';
 import type { AreaSelection } from '../data/knowledgeAreaRepository';
@@ -58,6 +60,7 @@ function ProfileContent({ account, selection, onAccount }: {
       </View>
 
       <View style={[S.panel, S.row, { borderLeftWidth: 3, borderColor: C.violet }]}>
+        <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={{ width: 58, height: 58 }} />
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
           <Text style={S.strong}>{rank.code} · {rank.name}</Text>
@@ -76,12 +79,18 @@ function ProfileContent({ account, selection, onAccount }: {
           return (
             <View key={component.id} style={[S.panel, { paddingVertical: 4, gap: 2,
               borderLeftWidth: 3, borderColor: component.color }]}>
-              <View style={compact ? S.row : undefined}>
-                <Text style={[S.strong, compact && S.flex]}>{component.title}</Text>
-                <Text style={S.small}>{current.code} · {current.name} · {result ? `${result.percentage}%`
-                  : loading ? 'Consultando' : 'Pendiente'}</Text>
+              <View style={S.row}>
+                <Image source={rankArtwork[current.name]} resizeMode="contain" accessible={false}
+                  style={{ width: 28, height: 28 }} />
+                <View style={[S.flex, { gap: 2 }]}>
+                  <View style={compact ? [S.row, { flexWrap: 'wrap', gap: 3 }] : undefined}>
+                    <Text style={[S.strong, compact && { flexGrow: 1 }]}>{component.title}</Text>
+                    <Text style={S.small}>{current.code} · {current.name} · {result ? `${result.percentage}%`
+                      : loading ? 'Consultando' : 'Pendiente'}</Text>
+                  </View>
+                  <Progress value={result?.percentage} color={component.color} />
+                </View>
               </View>
-              <Progress value={result?.percentage} color={component.color} />
             </View>
           );
         })}
@@ -99,14 +108,24 @@ function ProfileContent({ account, selection, onAccount }: {
       </View>
       <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
-        {Object.values(ranks).map(item => (
-          <View key={item.code} style={[S.panel, item.code === rank.code && { borderLeftWidth: 3, borderColor: C.lime }]}>
-            <Text style={[S.strong, item.code === rank.code && { color: C.lime }]}>
-              {item.code} — {item.name}{item.code === rank.code ? ' · Tu rango' : ''}
-            </Text>
-            <Text style={S.body}>{item.description}</Text>
-          </View>
-        ))}
+        {rankIntervals.map(({ name, minimum, maximum }) => {
+          const item = ranks[name];
+          const current = percentage !== null && name === rank.name;
+          const interval = minimum === maximum ? `${minimum}%` : `${minimum}–${maximum}%`;
+          return (
+            <View key={item.code} style={[S.panel, S.row, current && { borderLeftWidth: 3, borderColor: C.lime }]}>
+              <Image source={rankArtwork[name]} resizeMode="contain" accessible={false}
+                style={{ width: 44, height: 44 }} />
+              <View style={S.flex}>
+                <Text style={[S.strong, current && { color: C.lime }]}>
+                  {item.code} — {name}{current ? ' · Tu rango' : ''}
+                </Text>
+                <Text style={S.small}>{interval}</Text>
+                <Text style={S.body}>{item.description}</Text>
+              </View>
+            </View>
+          );
+        })}
         <Text style={S.small}>Los rangos orientan tu preparación académica. No garantizan aprobar el examen de ingreso.</Text>
       </VisualModal>
     </VisualPage>
