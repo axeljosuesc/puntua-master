@@ -25,11 +25,11 @@ export const S = StyleSheet.create({
   buttonText: { color: C.obsidian, fontFamily: fonts.strong, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });
 
-export function Action({ label, onPress, disabled = false, secondary = false, expand = false }: {
-  label: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean;
+export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false }: {
+  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [S.button, expand && S.flex,
         (secondary || disabled) && { backgroundColor: disabled ? C.line : C.deep },
         pressed && { opacity: 0.8 }]}>

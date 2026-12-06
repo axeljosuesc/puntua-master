@@ -65,36 +65,40 @@ async function readLocalDiagnostic(userId?: string): Promise<Diagnostic | null> 
   return parseDiagnostic(stored, 'local');
 }
 
-export async function loadProfile(account?: Account): Promise<ProfileView> {
-  const base = baseProfile(account);
-  const local = readLocalDiagnostic(account?.id).then(
-    diagnostic => ({ ...base, diagnostic }),
-    () => ({ ...base, notice: 'No se pudo leer el diagnóstico local.' }),
+export async function loadProfileDiagnostic(userId?: string): Promise<Pick<ProfileView, 'diagnostic' | 'notice'>> {
+  const local = readLocalDiagnostic(userId).then(
+    diagnostic => ({ diagnostic }),
+    () => ({ diagnostic: null, notice: 'No se pudo leer el diagnóstico local.' }),
   );
+  if (!userId || !supabase) return local;
 
-  if (!account || !supabase) return local;
-
-  const [profile, attempt, fallback] = await Promise.all([
-    supabase.from('profiles').select('full_name, created_at').eq('id', account.id).maybeSingle(),
-    supabase.from('diagnostic_attempts').select('id, completed_at, component_results').eq('user_id', account.id)
+  const [attempt, fallback] = await Promise.all([
+    supabase.from('diagnostic_attempts').select('id, completed_at, component_results').eq('user_id', userId)
       .order('completed_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle(),
     local,
   ]);
-
-  const next = {
-    ...fallback,
-    name: profile.data?.full_name?.trim() || base.name,
-    createdAt: isValidDate(account.createdAt) ? account.createdAt : profile.data?.created_at,
-  };
-  if (attempt.error) {
-    return { ...next, notice: 'No se pudo consultar el diagnóstico remoto.' };
-  }
+  if (attempt.error) return { ...fallback, notice: 'No se pudo consultar el diagnóstico remoto.' };
   if (!attempt.data) {
-    return { ...next, diagnostic: null, notice: fallback.diagnostic ? 'No hay diagnóstico confirmado en la nube.' : undefined };
+    return { diagnostic: null, notice: fallback.diagnostic ? 'No hay diagnóstico confirmado en la nube.' : undefined };
   }
 
   const diagnostic = parseDiagnostic(attempt.data, 'cloud');
-  return diagnostic
-    ? { ...next, diagnostic, notice: undefined }
-    : { ...next, notice: 'El formato del diagnóstico remoto no se pudo leer.' };
+  return diagnostic ? { diagnostic } : { ...fallback, notice: 'El formato del diagnóstico remoto no se pudo leer.' };
+}
+
+export async function loadProfile(account?: Account): Promise<ProfileView> {
+  const result = loadProfileDiagnostic(account?.id);
+  const base = baseProfile(account);
+  if (!account || !supabase) return { ...base, ...await result };
+
+  const [profile, academic] = await Promise.all([
+    supabase.from('profiles').select('full_name, created_at').eq('id', account.id).maybeSingle(),
+    result,
+  ]);
+  return {
+    ...base,
+    ...academic,
+    name: profile.data?.full_name?.trim() || base.name,
+    createdAt: isValidDate(account.createdAt) ? account.createdAt : profile.data?.created_at,
+  };
 }

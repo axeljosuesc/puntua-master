@@ -9,7 +9,7 @@ export type Answers = Partial<Record<number, OptionId>>;
 export type Attempt = { id: string; studentId: string; prior: PriorKnowledge; answers: Answers; startedAt: string };
 export type CompletedAttempt = Attempt & { completedAt: string };
 
-const rankScale = [
+export const rankScale = [
   [100, 'Sobresaliente'], [85, 'Destacado'], [70, 'Candidato'],
   [55, 'Competidor'], [35, 'Aspirante'], [0, 'Postulante'],
 ] as const;
