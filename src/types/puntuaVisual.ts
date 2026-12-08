@@ -5,5 +5,4 @@ export type Result = { subject: SubjectId; correct: number; total: number; perce
 export type Diagnostic = { results: Result[]; source: 'local'|'cloud'; completedAt: string };
 export type Account = { id: string; name?: string; email?: string; createdAt?: string };
 export type ProfileView = { name: string; email?: string; createdAt?: string; guest: boolean; diagnostic: Diagnostic|null; notice?: string };
-export type ShopItem = { id: string; title: string; description: string; price: number; category: 'comodin'|'cofre'; accent: string };
 export type Mission = { id: string; title: string; description: string; group: 'daily'|'weekly'|'special'; current: number; goal: number; unit?: '%'; sucres?: number; xp: number; prize?: string; symbol: string; claimed?: boolean };

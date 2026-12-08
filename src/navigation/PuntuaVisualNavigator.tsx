@@ -6,13 +6,16 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LibroAprendizajeScreen from '../screens/LibroAprendizajeScreen';
 import MisionesScreen from '../screens/MisionesScreen';
 import TiendaScreen from '../screens/TiendaScreen';
+import AperturaCofreScreen from '../screens/AperturaCofreScreen';
+import { EconomyProvider } from '../context/EconomyProvider';
 import PerfilScreen from '../screens/PerfilScreen';
 import AreaConocimientoScreen from '../screens/AreaConocimientoScreen';
 import { Action, C, S } from '../components/PuntuaVisualUI';
 import { KnowledgeAreaError, loadKnowledgeArea, saveKnowledgeArea, type AreaSelection } from '../data/knowledgeAreaRepository';
 
 export type VisualRoutes = { Libro: undefined; Misiones: undefined; Tienda: undefined; Perfil: undefined };
-const Stack = createNativeStackNavigator<VisualRoutes>();
+export type VisualStackRoutes = VisualRoutes & { AperturaCofre: undefined };
+const Stack = createNativeStackNavigator<VisualStackRoutes>();
 type State = { status: 'loading' | 'select' } | { status: 'error'; title: string; message: string }
   | { status: 'ready'; selection: AreaSelection; initial: keyof VisualRoutes };
 
@@ -71,11 +74,14 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
   }
 
   return (
-    <Stack.Navigator initialRouteName={state.initial} screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Stack.Screen>
-      <Stack.Screen name="Misiones" component={MisionesScreen} />
-      <Stack.Screen name="Tienda" component={TiendaScreen} />
-      <Stack.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Stack.Screen>
-    </Stack.Navigator>
+    <EconomyProvider key={userId ?? 'guest'} userId={userId}>
+      <Stack.Navigator initialRouteName={state.initial} screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Stack.Screen>
+        <Stack.Screen name="Misiones" component={MisionesScreen} />
+        <Stack.Screen name="Tienda" component={TiendaScreen} />
+        <Stack.Screen name="AperturaCofre" component={AperturaCofreScreen} />
+        <Stack.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Stack.Screen>
+      </Stack.Navigator>
+    </EconomyProvider>
   );
 }

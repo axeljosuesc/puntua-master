@@ -1,47 +1,196 @@
-import { useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { useRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { shop } from '../data/puntuaVisualMock';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Action, C, S, Section, VisualModal, VisualPage } from '../components/PuntuaVisualUI';
-import type { ShopItem } from '../types/puntuaVisual';
+import { shopArtwork } from '../components/ShopArtwork';
+import { useEconomy } from '../context/EconomyProvider';
+import { EconomyError } from '../data/economyRepository';
+import { chestIds, chests, formatSucres, itemIds, items, weightTotal, type ChestId, type ItemId } from '../data/shopCatalog';
+import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 
-const symbols: Record<string, string> = {
-  fifty: '½', hint: '✦', swap: '↔', streak: '◇', xp: '×2', common: '▣', special: '▣', superior: '▣',
-};
+type Dialog = { kind: 'info' } | { kind: 'item'; id: ItemId } | { kind: 'confirm'; id: ChestId; balance: number };
 
-export default function TiendaScreen() {
-  const [item, setItem] = useState<ShopItem>();
-  const { width, fontScale } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
-  const available = Math.min(width - left - right, 660) - 24;
-  const columns = Math.max(1, Math.min(3, Math.floor((available + 6) / (101 * fontScale))));
-  const cardWidth = (available - 6 * (columns - 1) - 1) / columns;
+function ChestOdds() {
+  return (
+    <>
+      <View style={styles.tableRow}>
+        <Text style={[S.strong, styles.itemColumn]}>Ítem</Text>
+        {chestIds.map(id => {
+          const chest = chests[id];
+          return (
+            <View key={id} style={styles.chestColumn}>
+              <Text style={[S.strong, styles.center]}>{chest.label}</Text>
+              <Text style={[S.small, styles.center]}>{chest.price} Sucres</Text>
+              <Text style={[S.small, styles.center]}>{chest.count} ítems</Text>
+            </View>
+          );
+        })}
+      </View>
+      {itemIds.map(id => (
+        <View key={id} style={styles.tableRow}>
+          <Text style={[S.small, styles.itemColumn]}>{items[id].title}</Text>
+          {chestIds.map(chest => {
+            const weight = chests[chest].weights[id];
+            return <Text key={chest} style={[S.small, styles.chestColumn, styles.center]}>
+              {weight ? `${String(weight * 100 / weightTotal).replace('.', ',')} %` : 'No disponible'}
+            </Text>;
+          })}
+        </View>
+      ))}
+      <Text style={S.small}>Las probabilidades corresponden a cada recompensa individual. Los artículos pueden repetirse.</Text>
+    </>
+  );
+}
+
+export default function TiendaScreen({ navigation }: NativeStackScreenProps<VisualStackRoutes, 'Tienda'>) {
+  const { state, failed, retry, buy } = useEconomy();
+  const [dialog, setDialog] = useState<Dialog>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const purchasing = useRef(false);
+  const { height, width, fontScale } = useWindowDimensions();
+  const { top, bottom, left, right } = useSafeAreaInsets();
+  const usableWidth = Math.min(width - left - right, 660);
+  const reflow = usableWidth / Math.max(1, fontScale) < 278;
+  const heroHeight = Math.max(88, Math.min(208, usableWidth * 0.53, height - top - bottom - 452));
+  const quote = dialog?.kind === 'confirm' ? dialog : undefined;
+  const confirmId = quote?.id;
+  const chest = confirmId && chests[confirmId];
+  const item = dialog?.kind === 'item' ? items[dialog.id] : undefined;
+
+  function openPurchase(id: ChestId) {
+    if (!state || purchasing.current) return;
+    setError('');
+    if (state.balance < chests[id].price) {
+      setError('No tienes suficientes Sucres.');
+    } else if (state.pending) {
+      setError('Retoma la apertura pendiente antes de comprar otro cofre.');
+    } else {
+      setDialog({ kind: 'confirm', id, balance: state.balance });
+    }
+  }
+
+  function closeDialog() {
+    if (!purchasing.current) {
+      setDialog(undefined);
+      setError('');
+    }
+  }
+
+  async function confirm() {
+    if (!confirmId || purchasing.current) return;
+    purchasing.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await buy(confirmId);
+      setDialog(undefined);
+      navigation.push('AperturaCofre');
+    } catch (failure) {
+      setError(failure instanceof EconomyError ? failure.message : 'No se pudo guardar la compra. Inténtalo de nuevo.');
+    } finally {
+      purchasing.current = false;
+      setBusy(false);
+    }
+  }
 
   return (
     <VisualPage title="Tienda">
-      {(['comodin', 'cofre'] as const).map(category => (
-        <View key={category} style={{ gap: 5 }}>
-          <Section title={category === 'comodin' ? 'Comodines' : 'Cofres'} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {shop.filter(product => product.category === category).map(product => (
-              <View key={product.id} style={[S.panel, { width: cardWidth, borderTopWidth: 2, borderColor: product.accent }]}>
-                <Text accessible={false} style={[S.strong, { color: C.violet }]}>{symbols[product.id]}</Text>
-                <Text style={[S.strong, { flexGrow: 1 }]}>{product.title}</Text>
-                <Text style={[S.small, { color: C.lime }]}>{product.price} Sucres</Text>
-                <Action label="Comprar" onPress={() => setItem(product)} />
-              </View>
-            ))}
-          </View>
+      <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>LA TIENDA DE NEBOU</Text>
+      <Image source={shopArtwork.nebou} resizeMode="contain" accessibilityLabel="Nebou en la tienda"
+        accessible style={{ width: '100%', height: heroHeight }} />
+      <View style={styles.section}>
+        <View style={S.row}>
+          <Section title="Cofres" />
+          <Action label="i" accessibilityLabel="Información de los cofres" secondary
+            onPress={() => { setError(''); setDialog({ kind: 'info' }); }} />
         </View>
-      ))}
-      <View style={[S.row, { flexWrap: 'wrap' }]}>
-        <Section title="Personalización" />
-        <Text style={S.small}>Próximamente</Text>
+        <View style={[styles.cardRow, reflow && styles.wrapped]}>
+          {chestIds.map(id => {
+            const product = chests[id];
+            return (
+              <View key={id} style={[S.panel, styles.chestCard, { borderTopColor: product.color },
+                reflow && styles.fullCard]}>
+                <Text style={[S.strong, styles.cardTitle, { color: product.color }]}>{product.title}</Text>
+                <Image source={shopArtwork.closed} resizeMode="contain" accessible={false} style={styles.chestImage} />
+                <Text style={[S.small, styles.center]}>{product.count} ítems</Text>
+                <Action label={`Ⓢ ${product.price}`} accessibilityLabel={`Comprar ${product.title} por ${product.price} Sucres`}
+                  accent={C.lime} disabled={!state || busy} onPress={() => openPurchase(id)} />
+              </View>
+            );
+          })}
+        </View>
+        {state?.pending && <Action label="Retomar apertura" secondary
+          onPress={() => navigation.push('AperturaCofre')} />}
       </View>
-      <VisualModal title={item?.title ?? 'Detalles'} visible={!!item} onClose={() => setItem(undefined)}>
-        <Text style={S.body}>{item?.description}</Text>
-        <Text style={S.body}>Compra disponible próximamente.</Text>
+      <View style={styles.section}>
+        <Section title="Tus ítems" />
+        <View style={[styles.cardRow, reflow && styles.wrapped]}>
+          {itemIds.map(id => (
+            <Pressable key={id} accessibilityRole="button" disabled={!state || busy}
+              accessibilityLabel={`${items[id].title}, ${state?.inventory[id] ?? 'cantidad sin cargar'}`}
+              onPress={() => setDialog({ kind: 'item', id })}
+              style={[S.panel, styles.inventoryCell, reflow && styles.wideCell]}>
+              <Text style={[S.strong, { color: items[id].color }]}>{items[id].symbol}</Text>
+              <Text style={[S.small, styles.center]}>{items[id].short}</Text>
+              <Text style={S.strong}>{state?.inventory[id] ?? '—'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {failed && <><Text accessibilityRole="alert" style={S.body}>No se pudo cargar tu saldo.</Text>
+        <Action label="Reintentar" onPress={retry} /></>}
+      {!!error && dialog?.kind !== 'confirm' && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
+
+      <VisualModal title="Contenido de los cofres" visible={dialog?.kind === 'info'} onClose={closeDialog}>
+        <ChestOdds />
       </VisualModal>
+      <VisualModal title={item?.title ?? 'Ítem'} visible={dialog?.kind === 'item'} onClose={closeDialog}>
+        {item && dialog?.kind === 'item' && (
+          <>
+            <Text style={[S.title, { color: item.color }]}>{item.symbol}</Text>
+            <Text style={S.body}>Rareza: {item.rarity} · Disponible: {state?.inventory[dialog.id]}</Text>
+            <Text style={S.body}>{item.description}</Text>
+          </>
+        )}
+      </VisualModal>
+      {chest && quote && (
+        <VisualModal title={`¿Comprar ${chest.title.toLowerCase()}?`} visible onClose={closeDialog}
+          actions={<View style={S.row}>
+            <Action label="CANCELAR" secondary expand disabled={busy} onPress={closeDialog} />
+            <Action label={busy ? 'GUARDANDO…' : 'COMPRAR'} accent={C.lime} expand
+              disabled={busy} onPress={() => void confirm()} />
+          </View>}>
+          <Image source={shopArtwork.closed} resizeMode="contain" accessible={false}
+            style={{ width: '100%', height: 90 }} />
+          <Text style={S.body}>Recompensas: {chest.count} ítems</Text>
+          <Text style={S.body}>Saldo actual: {formatSucres(quote.balance)} Sucres</Text>
+          <Text style={S.body}>Precio: {chest.price} Sucres</Text>
+          <Text style={[S.strong, { color: C.lime }]}>
+            Saldo restante: {formatSucres(quote.balance - chest.price)} Sucres
+          </Text>
+          {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
+        </VisualModal>
+      )}
     </VisualPage>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { textAlign: 'center' },
+  heroTitle: { textAlign: 'center', color: C.lime },
+  section: { gap: 5 },
+  cardRow: { flexDirection: 'row', alignItems: 'stretch', gap: 5 },
+  wrapped: { flexWrap: 'wrap' },
+  fullCard: { flexBasis: '100%' },
+  wideCell: { flexBasis: '30%' },
+  chestCard: { flex: 1, minWidth: 0, padding: 5, borderTopWidth: 2 },
+  cardTitle: { flexGrow: 1, textAlign: 'center' },
+  chestImage: { width: '100%', height: 55 },
+  inventoryCell: { flex: 1, minWidth: 0, minHeight: 54, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 2, paddingVertical: 5, gap: 2 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 6, borderBottomWidth: 1, borderColor: C.line },
+  itemColumn: { flex: 1.45, minWidth: 0 },
+  chestColumn: { flex: 1, minWidth: 0, paddingHorizontal: 1 },
+});

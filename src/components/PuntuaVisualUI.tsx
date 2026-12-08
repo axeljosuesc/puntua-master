@@ -5,7 +5,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { fonts, prisma } from '../prisma';
-import { demoBalance } from '../data/puntuaVisualMock';
+import { useEconomy } from '../context/EconomyProvider';
+import { formatSucres } from '../data/shopCatalog';
 import type { VisualRoutes } from '../navigation/PuntuaVisualNavigator';
 
 export const C = { ...prisma, panel: '#272333', line: '#51445F', deep: '#21192E' };
@@ -25,12 +26,12 @@ export const S = StyleSheet.create({
   buttonText: { color: C.obsidian, fontFamily: fonts.strong, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });
 
-export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false }: {
-  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean;
+export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false, accent }: {
+  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean; accent?: string;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [S.button, expand && S.flex,
+      style={({ pressed }) => [S.button, expand && S.flex, accent && { backgroundColor: accent },
         (secondary || disabled) && { backgroundColor: disabled ? C.line : C.deep },
         pressed && { opacity: 0.8 }]}>
       <Text style={[S.buttonText, (secondary || disabled) && { color: C.lavender }]}>{label}</Text>
@@ -55,14 +56,16 @@ export function Progress({ value, color = C.violet }: { value?: number; color?: 
 }
 
 function PuntuaHeader({ title }: { title: string }) {
+  const { state, failed } = useEconomy();
+  const balance = state ? formatSucres(state.balance) : '—';
   return (
     <View style={[S.row, { paddingHorizontal: 12, paddingVertical: 6, flexWrap: 'wrap' }]}>
-      <View accessible accessibilityLabel={`${demoBalance} sucres, saldo ilustrativo`}
+      <View accessible accessibilityLabel={state ? `${balance} sucres` : failed ? 'Saldo no disponible' : 'Cargando saldo'}
         style={[S.row, { gap: 5, backgroundColor: C.panel, borderRadius: 10, padding: 5 }]}>
         <View style={{ backgroundColor: C.lime, borderRadius: 10, width: 20, height: 20,
           alignItems: 'center', justifyContent: 'center' }}><Text style={S.buttonText}>S</Text></View>
-        <Text style={[S.strong, { color: C.lime }]}>{demoBalance} Sucres</Text>
-        <Text style={S.small}>Demo</Text>
+        <Text style={[S.strong, { color: C.lime }]}>{balance} Sucres</Text>
+
       </View>
       <Text accessibilityRole="header" style={[S.heading, { marginLeft: 'auto', flexShrink: 1 }]}>{title}</Text>
     </View>
@@ -96,8 +99,8 @@ function BottomNav() {
   );
 }
 
-export function VisualPage({ children, title, centered = false }: {
-  children: ReactNode; title: string; centered?: boolean;
+export function VisualPage({ children, title, centered = false, showTabs = true }: {
+  children: ReactNode; title: string; centered?: boolean; showTabs?: boolean;
 }) {
   const [available, setAvailable] = useState(0);
   const [content, setContent] = useState(0);
@@ -111,13 +114,13 @@ export function VisualPage({ children, title, centered = false }: {
         contentContainerStyle={[S.content, centered && { flexGrow: 1, justifyContent: 'center' }]}>
         {children}
       </ScrollView>
-      <BottomNav />
+      {showTabs && <BottomNav />}
     </SafeAreaView>
   );
 }
 
-export function VisualModal({ title, visible, onClose, children }: {
-  title: string; visible: boolean; onClose: () => void; children: ReactNode;
+export function VisualModal({ title, visible, onClose, children, actions }: {
+  title: string; visible: boolean; onClose: () => void; children: ReactNode; actions?: ReactNode;
 }) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -128,7 +131,7 @@ export function VisualModal({ title, visible, onClose, children }: {
           maxHeight: Math.max(100, height - insets.top - insets.bottom - 32), gap: 10 }]}>
           <Text accessibilityRole="header" style={S.title}>{title}</Text>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>{children}</ScrollView>
-          <Action label="Cerrar" onPress={onClose} />
+          {actions ?? <Action label="Cerrar" onPress={onClose} />}
         </View>
       </SafeAreaView>
     </Modal>

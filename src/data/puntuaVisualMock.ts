@@ -1,7 +1,5 @@
-import { academicColors, prisma } from '../prisma';
 import { knowledgeAreaIds, knowledgeAreas } from './knowledgeAreas';
-import type { Mission, Rank, RankName, ShopItem } from '../types/puntuaVisual';
-export const demoBalance = 850; // Solo visual. No es el saldo del usuario.
+import type { Mission, Rank, RankName } from '../types/puntuaVisual';
 export const subjects = knowledgeAreaIds.map(id => {
   const { title, color, component } = knowledgeAreas[id];
   return { id: component, title, color };
@@ -14,16 +12,6 @@ export const ranks: Record<RankName,Rank> = {
  Destacado:{code:'05',name:'Destacado',description:'Tienes un nivel elevado de preparación. Refuerza tus últimos puntos débiles.'},
  Sobresaliente:{code:'06',name:'Sobresaliente',description:'¡Estás listo para tu examen! Mantén tus conocimientos y sigue practicando.'},
 };
-export const shop: readonly ShopItem[] = [
- {id:'fifty',title:'50/50',description:'Elimina dos respuestas incorrectas.',price:100,category:'comodin',accent:academicColors.language},
- {id:'hint',title:'Pista',description:'Obtén una pista para resolver una pregunta.',price:80,category:'comodin',accent:academicColors.social},
- {id:'swap',title:'Cambio de pregunta',description:'Sustituye la pregunta actual por otra.',price:120,category:'comodin',accent:academicColors.abstract},
- {id:'streak',title:'Protección de racha',description:'Protege un día de racha.',price:200,category:'comodin',accent:academicColors.language},
- {id:'xp',title:'Multiplicador XP',description:'Duplica la experiencia obtenida.',price:250,category:'comodin',accent:prisma.violet},
- {id:'common',title:'Cofre común',description:'Recompensas por definir.',price:150,category:'cofre',accent:academicColors.abstract},
- {id:'special',title:'Cofre especial',description:'Recompensas por definir.',price:250,category:'cofre',accent:prisma.violet},
- {id:'superior',title:'Cofre superior',description:'Recompensas por definir.',price:500,category:'cofre',accent:academicColors.social},
-];
 export const missions: readonly Mission[] = [
  {id:'d1',title:'Completa una prueba',description:'Finaliza una evaluación.',group:'daily',current:0,goal:1,sucres:20,xp:30,symbol:'▤'},
  {id:'d2',title:'Responde 10 preguntas',description:'Practica con preguntas académicas.',group:'daily',current:4,goal:10,sucres:20,xp:30,symbol:'?'},
