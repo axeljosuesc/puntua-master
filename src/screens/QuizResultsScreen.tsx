@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ContinueButton, ProgressBar, layout } from '../components/DiagnosticUI';
+import { components } from '../data/diagnosticComponents';
+import { prisma } from '../prisma';
+import { quizModes, type CompletedQuiz } from '../types/quiz';
+
+export default function QuizResultsScreen({ result, onExit }: { result: CompletedQuiz; onExit: () => void }) {
+  const [review, setReview] = useState(false);
+  const minutes = Math.floor(result.durationSeconds / 60);
+  const seconds = result.durationSeconds % 60;
+  return (
+    <>
+      <ScrollView key={String(review)} contentContainerStyle={layout.content}>
+        <Text style={layout.caption}>{quizModes[result.request.mode]}</Text>
+        <Text accessibilityRole="header" style={layout.title}>{review ? 'Revisión de respuestas' : 'Resultados'}</Text>
+        {review ? result.questions.map((question, index) => {
+          const selected = result.answers[question.id];
+          const correct = result.correctOptions[question.id];
+          const wasCorrect = selected === correct;
+          const label = (id: string) => question.options.find(option => option.id === id)?.text;
+          return (
+            <View key={question.id} style={layout.diagnosticCard}>
+              <Text style={[layout.caption, { color: wasCorrect ? prisma.success : prisma.error }]}>
+                {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
+              </Text>
+              <Text style={layout.label}>{question.prompt}</Text>
+              <Text style={layout.body}>Tu respuesta · {label(selected)}</Text>
+              <Text style={layout.body}>Respuesta correcta · {label(correct)}</Text>
+            </View>
+          );
+        }) : (
+          <>
+            <View style={layout.diagnosticCard}>
+              <Text style={[layout.title, styles.score]}>{result.percentage}%</Text>
+              <Text style={layout.body}>{result.correct} correctas · {result.incorrect} incorrectas</Text>
+              <Text style={layout.caption}>{result.total} preguntas · {minutes} min {seconds} s</Text>
+            </View>
+            <Text accessibilityRole="header" style={layout.label}>Rendimiento por componente</Text>
+            {result.components.map(item => {
+              const subject = components.find(component => component.id === item.component)!;
+              return (
+                <View key={subject.id} style={layout.diagnosticCard}>
+                  <Text style={layout.label}>{subject.label}</Text>
+                  <Text style={layout.body}>{item.correct}/{item.total} · {item.percentage}%</Text>
+                  <ProgressBar value={item.percentage} color={subject.color} />
+                </View>
+              );
+            })}
+          </>
+        )}
+      </ScrollView>
+      <View style={styles.controls}>
+        <ContinueButton label={review ? 'Volver al resultado' : 'Revisar respuestas'} onPress={() => setReview(!review)} secondary />
+        <ContinueButton label="Volver al Libro" onPress={onExit} />
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  score: { color: prisma.accentInk, fontSize: 36, lineHeight: 44 },
+  controls: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: 12, gap: 8 },
+});

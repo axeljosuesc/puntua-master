@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { bookArtwork, subjectArtwork } from '../components/AcademicArtwork';
@@ -9,12 +10,14 @@ import { weakestComponent } from '../data/academicPerformance';
 import { knowledgeAreas, type KnowledgeArea } from '../data/knowledgeAreas';
 import { subjects } from '../data/puntuaVisualMock';
 import { loadProfileDiagnostic } from '../data/puntuaVisualProfile';
+import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 
 const modes = ['SIMULACRO GENERAL', 'ESPECIALIDAD', 'MI PUNTO DÉBIL'] as const;
 
 export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }) {
   const [index, setIndex] = useState(-1);
-  const [comingSoon, setComingSoon] = useState(false);
+  const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
+  const opening = useRef(false);
   const [weakest, setWeakest] = useState<ReturnType<typeof weakestComponent>>();
   const [loading, setLoading] = useState(true);
   const [readError, setReadError] = useState(false);
@@ -24,6 +27,8 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const insets = useSafeAreaInsets();
   const cover = index < 0;
   const weaknessPage = index === 2;
+
+  useFocusEffect(useCallback(() => { opening.current = false; }, []));
 
   useFocusEffect(useCallback(() => {
     if (!weaknessPage) return;
@@ -45,16 +50,24 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const specialty = knowledgeAreas[area];
   const weakness = !loading && weakest ? subjects.find(subject => subject.id === weakest.subject) : undefined;
   const subject = index === 1 ? specialty : weakness;
+  const component = index === 1 ? specialty.component : weakness?.id;
+  const abstract = component === 'abstract';
   const artwork = cover ? bookArtwork.cover : index === 0 ? bookArtwork.general
     : index === 1 ? subjectArtwork[specialty.component] : weakness && subjectArtwork[weakness.id];
   // The source illustrations are portrait. Reserve space for the fixed navigation and controls.
   const artHeight = Math.max(120, Math.min(460, height - insets.top - insets.bottom
-    - (cover ? 150 : 284) - Math.max(0, fontScale - 1) * 70));
+    - (cover ? 150 : index === 0 ? 312 : 284) - Math.max(0, fontScale - 1) * 70));
 
   function goTo(next: number) {
-    setComingSoon(false);
     if (next === 2) setLoading(true);
     setIndex(next);
+  }
+
+  function start() {
+    if (opening.current || abstract || (index !== 0 && !component)) return;
+    opening.current = true;
+    if (index === 0) navigation.push('Quiz', { mode: 'general', component: null });
+    else if (component) navigation.push('Quiz', { mode: index === 1 ? 'specialty' : 'weakness', component });
   }
 
   return (
@@ -88,13 +101,15 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
             <View style={S.row}>
               <Action label="←" accessibilityLabel={index === 0 ? 'Volver a la portada' : 'Página anterior'}
                 secondary onPress={() => goTo(index - 1)} />
-              <Action label="EMPEZAR" expand onPress={() => setComingSoon(true)} />
+              <Action label={abstract ? 'Razonamiento Abstracto no disponible por el momento.' : 'EMPEZAR'}
+                expand disabled={abstract || (weaknessPage && !component)} onPress={start} />
               <Action label="→" accessibilityLabel="Página siguiente"
                 secondary disabled={index === modes.length - 1} onPress={() => goTo(index + 1)} />
             </View>
-            <Text accessibilityLiveRegion="polite" style={[S.small, styles.center]}>
-              {comingSoon ? 'Esta modalidad estará disponible próximamente.' : ' '}
-            </Text>
+            {index === 0 && <Text style={[S.small, styles.center]}>
+              Razonamiento Abstracto estará disponible próximamente.{height >= 640
+                ? '\nActualmente el simulacro incluye cuatro componentes académicos y doce preguntas.' : ''}
+            </Text>}
           </>
         )}
       </View>

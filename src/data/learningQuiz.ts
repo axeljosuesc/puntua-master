@@ -1,0 +1,100 @@
+import { optionIds, type CompletedQuiz, type LearningComponent, type OptionId, type QuizAttempt,
+  type QuizGrade, type QuizQuestion, type QuizRequest } from '../types/quiz';
+
+export const questionCount = 12;
+export const learningComponents = ['math', 'language', 'social', 'science'] as const;
+
+export function isLearningComponent(value: unknown): value is LearningComponent {
+  return learningComponents.some(component => component === value);
+}
+
+export function isOptionId(value: unknown): value is OptionId {
+  return optionIds.some(id => id === value);
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
+const nullableText = (value: unknown) => value === null || typeof value === 'string';
+const validDate = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
+
+function isQuestion(value: unknown): value is QuizQuestion {
+  return isRecord(value) && typeof value.id === 'string' && /^[1-9][0-9]*$/.test(value.id)
+    && isLearningComponent(value.component) && nonEmpty(value.prompt)
+    && nullableText(value.subject) && nullableText(value.block) && nullableText(value.difficulty)
+    && (value.level === null || Number.isSafeInteger(value.level))
+    && (value.imageUrl === null || (typeof value.imageUrl === 'string' && !value.imageUrl.trim()))
+    && Array.isArray(value.options) && value.options.length === optionIds.length
+    && optionIds.every(id => value.options instanceof Array
+      && value.options.some(option => isRecord(option) && option.id === id && nonEmpty(option.text)));
+}
+
+export function parseAttempt(value: unknown, request: QuizRequest, guest: boolean): QuizAttempt {
+  if (!isRecord(value) || typeof value.id !== 'string' || !uuid.test(value.id)
+    || !validDate(value.startedAt)
+    || (guest ? typeof value.guestToken !== 'string' || !uuid.test(value.guestToken) : value.guestToken !== null)
+    || !Array.isArray(value.questions) || value.questions.length !== questionCount || !value.questions.every(isQuestion)) {
+    throw new Error('El banco devolvió una evaluación inválida.');
+  }
+  const questions = value.questions;
+  const validDistribution = request.mode === 'general'
+    ? learningComponents.every(component => questions.filter(question => question.component === component).length === 3)
+    : questions.every(question => question.component === request.component);
+  if (!validDistribution || new Set(questions.map(question => question.id)).size !== questionCount) {
+    throw new Error('El banco devolvió preguntas repetidas o de un componente incorrecto.');
+  }
+  const answers: QuizAttempt['answers'] = {};
+  const saved = value.answers;
+  if (saved !== undefined) {
+    if (!isRecord(saved)) throw new Error('El borrador de la evaluación contiene respuestas inválidas.');
+    for (const question of questions.slice(0, Object.keys(saved).length)) {
+      const answer = saved[question.id];
+      if (!isOptionId(answer)) throw new Error('El borrador de la evaluación contiene respuestas inválidas.');
+      answers[question.id] = answer;
+    }
+    if (Object.keys(answers).length !== Object.keys(saved).length) {
+      throw new Error('El borrador de la evaluación contiene respuestas inválidas.');
+    }
+  }
+  return { id: value.id, guestToken: typeof value.guestToken === 'string' ? value.guestToken : null,
+    startedAt: value.startedAt, questions, answers };
+}
+
+export function parseGrade(value: unknown, attempt: QuizAttempt): QuizGrade {
+  if (!isRecord(value) || !validDate(value.completedAt) || typeof value.durationSeconds !== 'number'
+    || !Number.isSafeInteger(value.durationSeconds) || value.durationSeconds < 0 || !isRecord(value.correctOptions)) {
+    throw new Error('El servidor devolvió una calificación inválida.');
+  }
+  const correctOptions: QuizGrade['correctOptions'] = {};
+  for (const question of attempt.questions) {
+    const answer = value.correctOptions[question.id];
+    if (!isOptionId(answer)) throw new Error('El servidor devolvió una calificación incompleta.');
+    correctOptions[question.id] = answer;
+  }
+  return { completedAt: value.completedAt, durationSeconds: value.durationSeconds, correctOptions };
+}
+
+const percentage = (correct: number, total: number) => Math.round(correct / total * 100);
+
+export function completedQuiz(attempt: QuizAttempt, request: QuizRequest, grade: QuizGrade): CompletedQuiz {
+  const { id, questions, answers, startedAt } = attempt;
+  const totals = new Map<LearningComponent, { total: number; correct: number }>();
+  let correct = 0;
+  for (const question of questions) {
+    const counts = totals.get(question.component) ?? { total: 0, correct: 0 };
+    const point = Number(answers[question.id] === grade.correctOptions[question.id]);
+    counts.total += 1;
+    counts.correct += point;
+    correct += point;
+    totals.set(question.component, counts);
+  }
+  const components = learningComponents.flatMap(component => {
+    const counts = totals.get(component);
+    return counts ? [{ component, ...counts, percentage: percentage(counts.correct, counts.total) }] : [];
+  });
+  return { id, request, startedAt, questions, answers, ...grade, total: questions.length, correct,
+    incorrect: questions.length - correct, percentage: percentage(correct, questions.length), components, status: 'completed' };
+}

@@ -7,14 +7,16 @@ import LibroAprendizajeScreen from '../screens/LibroAprendizajeScreen';
 import MisionesScreen from '../screens/MisionesScreen';
 import TiendaScreen from '../screens/TiendaScreen';
 import AperturaCofreScreen from '../screens/AperturaCofreScreen';
+import QuizScreen from '../screens/QuizScreen';
 import { EconomyProvider } from '../context/EconomyProvider';
 import PerfilScreen from '../screens/PerfilScreen';
 import AreaConocimientoScreen from '../screens/AreaConocimientoScreen';
 import { Action, C, S } from '../components/PuntuaVisualUI';
 import { KnowledgeAreaError, loadKnowledgeArea, saveKnowledgeArea, type AreaSelection } from '../data/knowledgeAreaRepository';
+import type { QuizRequest } from '../types/quiz';
 
 export type VisualRoutes = { Libro: undefined; Misiones: undefined; Tienda: undefined; Perfil: undefined };
-export type VisualStackRoutes = VisualRoutes & { AperturaCofre: undefined };
+export type VisualStackRoutes = VisualRoutes & { AperturaCofre: undefined; Quiz: QuizRequest };
 const Stack = createNativeStackNavigator<VisualStackRoutes>();
 type State = { status: 'loading' | 'select' } | { status: 'error'; title: string; message: string }
   | { status: 'ready'; selection: AreaSelection; initial: keyof VisualRoutes };
@@ -80,6 +82,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
         <Stack.Screen name="Misiones" component={MisionesScreen} />
         <Stack.Screen name="Tienda" component={TiendaScreen} />
         <Stack.Screen name="AperturaCofre" component={AperturaCofreScreen} />
+        <Stack.Screen name="Quiz" component={QuizScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Stack.Screen>
       </Stack.Navigator>
     </EconomyProvider>
