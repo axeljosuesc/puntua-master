@@ -111,3 +111,72 @@ test('califica por identificador original y conserva únicamente los componentes
     }
   }
 });
+
+
+test('promedia los rangos activos, con ascenso y descenso al cruzar medio nivel', () => {
+  const { generalRank, generalRankTransition, activeRankComponents } = load('../src/data/learningProgress.ts', {
+    '../../lib/supabase': {}, './diagnosticComponents': {},
+  });
+  const cases = [
+    [[0,0,0,0],1,1], [[10000,0,0,0],2.25,2], [[10000,5000,2500,0],3.5,4],
+    [[2500,2500,2500,2500],3,3], [[10000,10000,10000,10000],6,6], [[7500,5000,2500,1000],3.5,4],
+  ];
+  for (const [values, average, level] of cases) {
+    const xp = Object.fromEntries(activeRankComponents.map((id,i) => [id,values[i]]));
+    assert.equal(generalRank({...xp, abstract:10000}).average, average);
+    assert.equal(generalRank(xp).level,level);
+  }
+  assert.equal(generalRank({abstract:10000}, [...activeRankComponents,'abstract']).level,2);
+  const change = generalRankTransition({language:1000},{math:[999,1000]});
+  assert.equal(change.before.level,1);
+  assert.equal(change.after.level,2);
+  assert.equal(generalRankTransition({language:1000},{math:[1000,999]}).after.level,1);
+});
+
+test('las vibraciones confirmadas son distintas, idempotentes y respetan la preferencia', async () => {
+  let saved = null;
+  const calls = [];
+  const imports = {
+    '@react-native-async-storage/async-storage': {getItem:async () => saved,setItem:async (_,v) => {saved=v;}},
+    'react-native': {Platform:{OS:'ios'}},
+    'expo-haptics': {
+      NotificationFeedbackType:{Success:'success',Error:'error'},
+      notificationAsync:async pattern => {calls.push(pattern);},
+    },
+  };
+  const services = () => load('../src/utils/haptics.ts',imports);
+  const { haptic, setHapticsEnabled } = services();
+  await haptic('correct','attempt:1');
+  await haptic('incorrect','attempt:1');
+  await haptic('incorrect','attempt:2');
+  await setHapticsEnabled(false);
+  await services().haptic('correct','attempt:3');
+  await setHapticsEnabled(true);
+  imports['react-native'].Platform.OS='web';
+  await haptic('correct','attempt:4');
+  assert.deepEqual(calls,['success','error']);
+});
+
+
+test('la pulsación normal usa impacto medio en iOS y un efecto nativo firme en Android', async () => {
+  const calls = [];
+  const imports = {
+    '@react-native-async-storage/async-storage': {getItem:async () => null},
+    'react-native': {Platform:{OS:'ios'}},
+    'expo-haptics': {
+      ImpactFeedbackStyle:{Medium:'medium'},
+      impactAsync:async effect => {calls.push(effect);},
+      AndroidHaptics:{Context_Click:'context-click',Confirm:'confirm',Reject:'reject'},
+      performAndroidHapticsAsync:async effect => {calls.push(effect);},
+    },
+  };
+  const { haptic } = load('../src/utils/haptics.ts',imports);
+  await haptic();
+  imports['react-native'].Platform.OS='android';
+  const android = load('../src/utils/haptics.ts',imports);
+  await android.haptic();
+  await android.haptic();
+  await android.haptic('correct','a');
+  await android.haptic('incorrect','b');
+  assert.deepEqual(calls,['medium','context-click','confirm','reject']);
+});
