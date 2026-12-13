@@ -13,3 +13,11 @@ Cada compra sortea de forma independiente 3, 5 o 7 unidades. El catálogo mantie
 Es una economía exclusivamente local de pruebas. No es un saldo autorizado por el servidor, no se sincroniza entre dispositivos y puede perderse si se borran los datos de la app. Para producción, el repositorio deberá delegar la transacción a un servicio que valide la identidad, fije las probabilidades, descuente el saldo, asigne recompensas y almacene un identificador idempotente. El motor de quizzes podrá consumir artículos mediante operaciones autorizadas, registrando Saltar pregunta como respuesta asistida.
 
 Pruebas reproducibles con `node --test tests/economy.test.cjs`. Comprueban los 1.000 tickets por cofre, la persistencia e identidad con almacenamiento simulado y las compras simultáneas. La simulación de frecuencias es una comprobación adicional de 100.000 recompensas por cofre.
+
+## Integración de progresión
+
+La integración de las migraciones 05 a 08 traslada la cartera y el inventario de las cuentas registradas a Supabase. El servidor confirma cada compra y conserva la apertura pendiente. La descripción de economía local de este documento corresponde al modo invitado y a la versión previa al despliegue.
+
+## Representación de los artículos
+
+La Tienda, la apertura y el resumen de cofres, la ficha de artículo y los controles del quiz comparten el componente ItemBadge. La comprobación personal de compra y apertura sigue pendiente.

@@ -68,3 +68,11 @@ Si falla la carga o el guardado, se puede reintentar desde el quiz o volver al L
 3. Repetir con una cuenta de prueba y en modo invitado. La migración ya está aplicada en producción.
 
 El recorrido de registro, inicio de sesión y OTP con credenciales de prueba queda pendiente de una comprobación específica.
+
+## Integración de progresión
+
+Las migraciones 05 a 08 incorporan selección adaptativa, respuestas confirmadas en el servidor y recompensas para cuentas registradas. El flujo anterior de la migración 04 sigue disponible para invitados y borradores antiguos. Consulta PROGRESION.md para el estado de validación.
+
+## Retroalimentación inmediata
+
+La migración 09 confirma cada respuesta en el servidor y devuelve la corrección de esa pregunta. Continuar es una acción independiente. 50/50 quita dos tarjetas sin cambiar las letras de las demás. Saltar muestra la corrección antes de avanzar. La nota sobre diez se calcula para la presentación a partir del resultado validado. Los borradores antiguos exclusivamente locales conservan su flujo previo. Los invitados pueden recibir retroalimentación en intentos nuevos con su credencial de intento. Sus comodines y potenciadores siguen sin integrarse al quiz.
