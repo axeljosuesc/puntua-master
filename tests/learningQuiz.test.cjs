@@ -15,10 +15,44 @@ function load(path, imports = {}) {
 }
 
 const types = load('../src/types/quiz.ts');
-const { completedQuiz, learningComponents, parseAttempt, parseGrade } = load('../src/data/learningQuiz.ts', {
+const { completedQuiz, formatQuizGrade, learningComponents, parseAttempt, parseGrade } = load('../src/data/learningQuiz.ts', {
   '../types/quiz': types,
 });
+test('presenta las trece notas posibles con dos decimales', () => {
+  const expected = ['0,00','0,83','1,67','2,50','3,33','4,17','5,00','5,83','6,67','7,50','8,33','9,17','10,00'];
+  assert.deepEqual(expected.map((_, count) => formatQuizGrade(count, 12)), expected);
+});
+
+test('cambia de rango en ambos sentidos alrededor de cada umbral y conserva su insignia', () => {
+  const { xpRank, xpRanks } = load('../src/data/learningProgress.ts', {
+    '../../lib/supabase': {}, './diagnosticComponents': {},
+  });
+  const expected = [0, 1000, 2500, 5000, 7500, 10000];
+  assert.deepEqual(xpRanks.map(rank => rank.minimum), expected);
+  assert.equal(xpRank(0).name, xpRanks[0].name);
+  for (let i = 1; i < expected.length; i++) {
+    assert.equal(xpRank(expected[i]).name, xpRanks[i].name);
+    assert.equal(xpRank(expected[i] + 1).name, xpRanks[i].name);
+    assert.equal(xpRank(expected[i] - 1).name, xpRanks[i - 1].name);
+  }
+  const { rankArtwork } = load('../src/components/AcademicArtwork.ts', Object.fromEntries(
+    [...fs.readFileSync(require.resolve('../src/components/AcademicArtwork.ts'), 'utf8')
+      .matchAll(/require\(['"](.+?)['"]\)/g)].map(match => {
+        const file = require('node:path').resolve(__dirname, '../src/components', match[1]);
+        assert.equal(fs.existsSync(file), true);
+        return [match[1], file];
+      })));
+  assert.equal(new Set(xpRanks.map(rank => rankArtwork[rank.name])).size, 6);
+});
+
 const general = { mode: 'general', component: null };
+test('el bloqueo de Abstracto pertenece solo a la modalidad correspondiente', () => {
+  const { bookTarget } = load('../src/data/bookMode.ts');
+  const pages = [0, 1, 2, 1, 0];
+  const blocked = (specialty, weakest) => pages.map(page => bookTarget(page, specialty, weakest) === 'abstract');
+  assert.deepEqual(blocked('math', 'abstract'), [false, false, true, false, false]);
+  assert.deepEqual(blocked('abstract', 'math'), [false, true, false, true, false]);
+});
 const startedAt = '2026-12-08T12:00:00Z';
 const completedAt = '2026-12-08T12:01:00Z';
 
