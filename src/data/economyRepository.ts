@@ -31,7 +31,7 @@ function isChest(value: unknown): value is ChestId {
   return chestIds.some(chest => chest === value);
 }
 
-function decode(raw: string): Economy {
+export function decodeEconomy(raw: string): Economy {
   const invalid = () => new Error('No se pudo leer la economía guardada.');
   const value: unknown = JSON.parse(raw);
   if (!isRecord(value) || !isCount(value.balance) || !isCount(value.revision) || !isRecord(value.inventory)) {
@@ -73,7 +73,7 @@ export function createEconomyRepository(storage: Storage, random: () => number =
 
   async function read(identity: EconomyIdentity): Promise<Economy> {
     const raw = await storage.getItem(key(identity));
-    return raw === null ? { balance: 1000, inventory: emptyInventory(), revision: 0, pending: null } : decode(raw);
+    return raw === null ? { balance: 1000, inventory: emptyInventory(), revision: 0, pending: null } : decodeEconomy(raw);
   }
 
   async function write(identity: EconomyIdentity, state: Economy) {

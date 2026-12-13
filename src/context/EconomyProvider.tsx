@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readGuestId } from '../data/diagnostic';
 import { createEconomyRepository, type Economy, type EconomyIdentity } from '../data/economyRepository';
+import { openChest, purchaseChest, restoreWallet } from '../data/remoteEconomy';
 import type { ChestId } from '../data/shopCatalog';
 
 const repository = createEconomyRepository(AsyncStorage);
@@ -28,10 +29,10 @@ export function EconomyProvider({ userId, children }: { userId?: string; childre
         : guest?.startsWith('guest-') ? `guest:${guest}` : undefined;
       if (!key) throw new Error('Identidad de invitado no disponible');
       if (!active) return;
-      unsubscribe = repository.subscribe(key, setState);
-      const saved = await repository.load(key);
+      if (!userId) unsubscribe = repository.subscribe(key, setState);
+      const saved = userId ? await restoreWallet(userId) : await repository.load(key);
       if (active) {
-        setState(saved);
+        setState(current => current && current.revision > saved.revision ? current : saved);
         setIdentity(key);
       }
     }
@@ -39,12 +40,18 @@ export function EconomyProvider({ userId, children }: { userId?: string; childre
     return () => { active = false; unsubscribe?.(); };
   }, [userId, attempt]);
 
+  async function sync(request: Promise<Economy>) {
+    const next = await request;
+    setState(current => current && current.revision > next.revision ? current : next);
+    return next;
+  }
+
   return (
     <Context.Provider value={{
       state, failed,
       retry: () => { setFailed(false); setAttempt(value => value + 1); },
-      buy: chest => identity ? repository.buy(identity, chest) : Promise.reject(new Error('Saldo no disponible')),
-      finish: id => identity ? repository.finish(identity, id) : Promise.reject(new Error('Saldo no disponible')),
+      buy: chest => userId && state ? sync(purchaseChest(chest, state.revision)) : identity ? repository.buy(identity, chest) : Promise.reject(new Error('Saldo no disponible')),
+      finish: id => userId ? sync(openChest(id)) : identity ? repository.finish(identity, id) : Promise.reject(new Error('Saldo no disponible')),
     }}>
       {children}
     </Context.Provider>

@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
-import { baseProfile, loadProfile, rankForResult } from '../data/puntuaVisualProfile';
+import { baseProfile, loadProfile } from '../data/puntuaVisualProfile';
 import { rankArtwork } from '../components/AcademicArtwork';
-import { rankIntervals } from '../data/academicPerformance';
+import { loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
 import { ranks, subjects } from '../data/puntuaVisualMock';
 import { knowledgeAreas } from '../data/knowledgeAreas';
 import type { AreaSelection } from '../data/knowledgeAreaRepository';
@@ -15,6 +15,7 @@ function ProfileContent({ account, selection, onAccount }: {
   account?: Account; selection: AreaSelection; onAccount: () => void;
 }) {
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
+  const [progress, setProgress] = useState<LearningProgress>();
   const [loading, setLoading] = useState(true);
   const [showRanks, setShowRanks] = useState(false);
   const { width, fontScale } = useWindowDimensions();
@@ -25,8 +26,8 @@ function ProfileContent({ account, selection, onAccount }: {
     let active = true;
     const current = id ? { id, name, email, createdAt } : undefined;
     setLoading(true);
-    void loadProfile(current).then(result => {
-      if (active) setProfile(result);
+    void Promise.all([loadProfile(current), id ? loadLearningProgress() : Promise.resolve({})]).then(([result, score]) => {
+      if (active) { setProfile(result); setProgress(score); }
     }).catch(() => {
       if (active) setProfile({ ...baseProfile(current), notice: 'No se pudo actualizar el perfil.' });
     }).finally(() => { if (active) setLoading(false); });
@@ -38,7 +39,9 @@ function ProfileContent({ account, selection, onAccount }: {
   const total = results?.reduce((sum, result) => sum + result.total, 0) ?? 0;
   const correct = results?.reduce((sum, result) => sum + result.correct, 0) ?? 0;
   const percentage = total ? Math.round(100 * correct / total) : null;
-  const rank = rankForResult(percentage ?? 0);
+  const xp = Object.values(progress ?? {}).reduce((sum, item) => sum + item.xp, 0);
+  const rank = ranks[xpRank(xp).name];
+  const nextRank = xpRanks.find(item => item.minimum > xp);
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
@@ -63,9 +66,10 @@ function ProfileContent({ account, selection, onAccount }: {
         <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={{ width: 58, height: 58 }} />
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
-          <Text style={S.strong}>{rank.code} · {rank.name}</Text>
+          <Text style={S.strong}>{progress ? rank.code + ' · ' + rank.name : 'Consultando rango…'}</Text>
+          {progress && <Text style={S.small}>{xp} XP · {nextRank ? (nextRank.minimum-xp) + ' XP para ' + nextRank.name : 'Rango máximo'}</Text>}
           <Text style={S.small}>{loading ? 'Consultando diagnóstico…'
-            : percentage === null ? 'Pendiente de evaluación' : `${percentage}% · ${correct}/${total} aciertos`}</Text>
+            : percentage === null ? 'Pendiente de evaluación' : `Diagnóstico inicial · ${percentage}% · ${correct}/${total} aciertos`}</Text>
         </View>
         <Action label="?" onPress={() => setShowRanks(true)} />
       </View>
@@ -75,7 +79,9 @@ function ProfileContent({ account, selection, onAccount }: {
         <Section title="Rendimiento por componente" />
         {subjects.map(component => {
           const result = results?.find(value => value.subject === component.id);
-          const current = rankForResult(result?.percentage ?? 0);
+          const score = progress?.[component.id];
+          const current = ranks[xpRank(score?.xp ?? 0).name];
+          const performance = score?.total ? Math.round(score.correct*100/score.total) : result?.percentage;
           return (
             <View key={component.id} style={[S.panel, { paddingVertical: 4, gap: 2,
               borderLeftWidth: 3, borderColor: component.color }]}>
@@ -85,10 +91,10 @@ function ProfileContent({ account, selection, onAccount }: {
                 <View style={[S.flex, { gap: 2 }]}>
                   <View style={compact ? [S.row, { flexWrap: 'wrap', gap: 3 }] : undefined}>
                     <Text style={[S.strong, compact && { flexGrow: 1 }]}>{component.title}</Text>
-                    <Text style={S.small}>{current.code} · {current.name} · {result ? `${result.percentage}%`
+                    <Text style={S.small}>{progress ? `${score?.xp ?? 0} XP · ${current.name}` : 'Consultando XP'} · {performance !== undefined ? `${performance}%`
                       : loading ? 'Consultando' : 'Pendiente'}</Text>
                   </View>
-                  <Progress value={result?.percentage} color={component.color} />
+                  <Progress value={performance} color={component.color} />
                 </View>
               </View>
             </View>
@@ -99,7 +105,7 @@ function ProfileContent({ account, selection, onAccount }: {
       <View style={{ gap: 3 }}>
         <Section title="Estadísticas · Próximamente" />
         <View style={[S.row, { alignItems: 'stretch', gap: 4 }]}>
-          {['XP total', 'Racha actual', 'Mejor racha'].map(label => (
+          {['Racha actual', 'Mejor racha'].map(label => (
             <View key={label} style={[S.panel, S.flex]}>
               <Text style={S.small}>{label}</Text><Text style={S.strong}>—</Text>
             </View>
@@ -108,10 +114,10 @@ function ProfileContent({ account, selection, onAccount }: {
       </View>
       <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
-        {rankIntervals.map(({ name, minimum, maximum }) => {
+        {xpRanks.map(({ name, minimum }) => {
           const item = ranks[name];
-          const current = percentage !== null && name === rank.name;
-          const interval = minimum === maximum ? `${minimum}%` : `${minimum}–${maximum}%`;
+          const current = !!progress && name === rank.name;
+          const interval = `Desde ${minimum} XP`;
           return (
             <View key={item.code} style={[S.panel, S.row, current && { borderLeftWidth: 3, borderColor: C.lime }]}>
               <Image source={rankArtwork[name]} resizeMode="contain" accessible={false}

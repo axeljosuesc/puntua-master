@@ -18,15 +18,23 @@ export type QuizQuestion = {
   prompt: string;
   options: QuizOption[];
 };
+export type QuizRewards = { positive: number; negative: number; net: number; sucres: number; assisted: number;
+  changes: Partial<Record<LearningComponent, [number, number]>> };
 export type QuizAttempt = {
   id: string;
+  booster?: number;
+  feedback?: { question: string; correct: OptionId };
+  seen?: number;
+  feedbackMode?: boolean;
+  assistance?: Record<string, { item: 'fifty_fifty' | 'skip_question'; hidden: OptionId[] }>;
   guestToken: string | null;
   startedAt: string;
   questions: QuizQuestion[];
   answers: Record<string, OptionId>;
 };
-export type QuizGrade = { completedAt: string; durationSeconds: number; correctOptions: Record<string, OptionId> };
+export type QuizGrade = { progression?: QuizRewards; completedAt: string; durationSeconds: number; correctOptions: Record<string, OptionId> };
 export type CompletedQuiz = {
+  progression?: QuizRewards;
   id: string;
   request: QuizRequest;
   startedAt: string;

@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { bookArtwork, subjectArtwork } from '../components/AcademicArtwork';
 import { Action, C, S, VisualPage } from '../components/PuntuaVisualUI';
+import { currentWeakness, loadLearningProgress } from '../data/learningProgress';
 import { weakestComponent } from '../data/academicPerformance';
+import { bookTarget } from '../data/bookMode';
 import { knowledgeAreas, type KnowledgeArea } from '../data/knowledgeAreas';
 import { subjects } from '../data/puntuaVisualMock';
 import { loadProfileDiagnostic } from '../data/puntuaVisualProfile';
@@ -35,9 +37,9 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
     let active = true;
     setLoading(true);
     setReadError(false);
-    void loadProfileDiagnostic(userId).then(({ diagnostic, notice }) => {
+    void Promise.all([loadProfileDiagnostic(userId), userId ? loadLearningProgress() : Promise.resolve(null)]).then(([{ diagnostic, notice }, progress]) => {
       if (!active) return;
-      setWeakest(weakestComponent(diagnostic?.results ?? []));
+      setWeakest(progress ? currentWeakness(progress, diagnostic?.results ?? []) : weakestComponent(diagnostic?.results ?? []));
       setReadError(!diagnostic && !!notice);
     }).catch(() => {
       if (!active) return;
@@ -49,8 +51,8 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
 
   const specialty = knowledgeAreas[area];
   const weakness = !loading && weakest ? subjects.find(subject => subject.id === weakest.subject) : undefined;
-  const subject = index === 1 ? specialty : weakness;
-  const component = index === 1 ? specialty.component : weakness?.id;
+  const subject = index === 1 ? specialty : weaknessPage ? weakness : undefined;
+  const component = bookTarget(index, specialty.component, weakness?.id);
   const abstract = component === 'abstract';
   const artwork = cover ? bookArtwork.cover : index === 0 ? bookArtwork.general
     : index === 1 ? subjectArtwork[specialty.component] : weakness && subjectArtwork[weakness.id];

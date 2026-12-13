@@ -2,6 +2,8 @@ import { optionIds, type CompletedQuiz, type LearningComponent, type OptionId, t
   type QuizGrade, type QuizQuestion, type QuizRequest } from '../types/quiz';
 
 export const questionCount = 12;
+
+export const formatQuizGrade = (correct: number, total: number) => (10 * correct / total).toFixed(2).replace('.', ',');
 export const learningComponents = ['math', 'language', 'social', 'science'] as const;
 
 export function isLearningComponent(value: unknown): value is LearningComponent {
@@ -60,6 +62,14 @@ export function parseAttempt(value: unknown, request: QuizRequest, guest: boolea
     }
   }
   return { id: value.id, guestToken: typeof value.guestToken === 'string' ? value.guestToken : null,
+    ...(typeof value.booster === 'number' && { booster: value.booster }),
+    ...(isRecord(value.assistance) && { assistance: value.assistance as QuizAttempt['assistance'] }),
+    ...(isRecord(value.feedback) && typeof value.feedback.question === 'string'
+      && isOptionId(value.feedback.correct) && answers[value.feedback.question]
+      && { feedback: { question: value.feedback.question, correct: value.feedback.correct } }),
+    ...(typeof value.seen === 'number' && Number.isInteger(value.seen) && value.seen >= 0
+      && value.seen <= Object.keys(answers).length && { seen: value.seen }),
+    ...(value.feedbackMode === true && { feedbackMode: true }),
     startedAt: value.startedAt, questions, answers };
 }
 
@@ -74,7 +84,7 @@ export function parseGrade(value: unknown, attempt: QuizAttempt): QuizGrade {
     if (!isOptionId(answer)) throw new Error('El servidor devolvió una calificación incompleta.');
     correctOptions[question.id] = answer;
   }
-  return { completedAt: value.completedAt, durationSeconds: value.durationSeconds, correctOptions };
+  return { ...(isRecord(value.progression) && { progression: value.progression as QuizGrade['progression'] }), completedAt: value.completedAt, durationSeconds: value.durationSeconds, correctOptions };
 }
 
 const percentage = (correct: number, total: number) => Math.round(correct / total * 100);

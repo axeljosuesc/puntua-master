@@ -1,3 +1,4 @@
+import { ItemBadge } from '../components/ItemBadge';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,7 +68,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
         <Animated.View style={{ opacity, gap: 5 }}>
           {itemIds.filter(id => totals[id] > 0).map(id => (
             <View key={id} style={[S.panel, S.row]}>
-              <Text style={[S.strong, { color: items[id].color }]}>{items[id].symbol}</Text>
+              <ItemBadge item={id} />
               <Text style={[S.strong, S.flex]}>{items[id].title}</Text>
               <Text style={[S.strong, { color: C.lime }]}>×{totals[id]}</Text>
             </View>
@@ -88,7 +89,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
       <Image source={shopArtwork.open} resizeMode="contain" accessibilityLabel="Cofre abierto" accessible
         style={{ width: '100%', height: artHeight }} />
       <Animated.View style={[S.panel, { opacity, alignItems: 'center' }]}>
-        <Text style={[S.title, { color: reward.color }]}>{reward.symbol}</Text>
+        <ItemBadge item={opening.rewards[index]} />
         <Text style={[S.heading, styles.center]}>{reward.title} · +1</Text>
         <Text style={S.small}>Rareza: {reward.rarity}</Text>
         <Text style={[S.body, styles.center]}>{reward.description}</Text>

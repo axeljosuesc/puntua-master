@@ -1,3 +1,4 @@
+import { ItemBadge } from '../components/ItemBadge';
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -132,7 +133,7 @@ export default function TiendaScreen({ navigation }: NativeStackScreenProps<Visu
               accessibilityLabel={`${items[id].title}, ${state?.inventory[id] ?? 'cantidad sin cargar'}`}
               onPress={() => setDialog({ kind: 'item', id })}
               style={[S.panel, styles.inventoryCell, reflow && styles.wideCell]}>
-              <Text style={[S.strong, { color: items[id].color }]}>{items[id].symbol}</Text>
+              <ItemBadge item={id} />
               <Text style={[S.small, styles.center]}>{items[id].short}</Text>
               <Text style={S.strong}>{state?.inventory[id] ?? '—'}</Text>
             </Pressable>
@@ -149,7 +150,7 @@ export default function TiendaScreen({ navigation }: NativeStackScreenProps<Visu
       <VisualModal title={item?.title ?? 'Ítem'} visible={dialog?.kind === 'item'} onClose={closeDialog}>
         {item && dialog?.kind === 'item' && (
           <>
-            <Text style={[S.title, { color: item.color }]}>{item.symbol}</Text>
+            <ItemBadge item={dialog.id} />
             <Text style={S.body}>Rareza: {item.rarity} · Disponible: {state?.inventory[dialog.id]}</Text>
             <Text style={S.body}>{item.description}</Text>
           </>

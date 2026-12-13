@@ -19,13 +19,30 @@ function bankFailure(error: BankError, status: number) {
   return new Error('El banco no pudo completar la operación. Vuelve a intentarlo.');
 }
 
-export async function startQuiz(request: QuizRequest, guest: boolean) {
+export async function startQuiz(request: QuizRequest, guest: boolean, booster = 1) {
   if (!supabase) throw new Error('Supabase no está configurado en esta instalación.');
-  const { data, error, status } = await supabase.rpc('start_learning_quiz', {
+  const { data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz' : 'resume_learning_quiz', {
+    ...(!guest && { p_booster: booster }),
     p_mode: request.mode, p_component: request.component,
   });
   if (error) throw bankFailure(error, status);
   return parseAttempt(data, request, guest);
+}
+
+export async function quizStep(attempt: QuizAttempt, request: QuizRequest, question: string,
+  action: 'answer' | 'fifty_fifty' | 'skip_question' | 'restore', option?: string) {
+  if (!supabase) throw new Error('Sin conexión con Supabase.');
+  const { data, error } = await supabase.rpc('confirm_learning_answer', {
+    p_id: attempt.id, p_guest_token: attempt.guestToken, p_question: question, p_action: action, p_option: option ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return { ...parseAttempt(data, request, !!attempt.guestToken), feedbackMode: true };
+}
+
+export async function abandonQuiz(id: string) {
+  if (!supabase) throw new Error('Sin conexión con Supabase.');
+  const { error } = await supabase.rpc('abandon_learning_quiz', { p_id: id });
+  if (error) throw new Error(error.message);
 }
 
 export async function finishQuiz(attempt: QuizAttempt) {

@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ContinueButton, ProgressBar, layout } from '../components/DiagnosticUI';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ContinueButton, layout } from '../components/DiagnosticUI';
+import { formatQuizGrade } from '../data/learningQuiz';
+import { rankArtwork } from '../components/AcademicArtwork';
+import { xpRank } from '../data/learningProgress';
 import { components } from '../data/diagnosticComponents';
 import { prisma } from '../prisma';
 import { quizModes, type CompletedQuiz } from '../types/quiz';
 
 export default function QuizResultsScreen({ result, onExit }: { result: CompletedQuiz; onExit: () => void }) {
   const [review, setReview] = useState(false);
-  const minutes = Math.floor(result.durationSeconds / 60);
-  const seconds = result.durationSeconds % 60;
+  const grade = formatQuizGrade(result.correct, result.total);
   return (
     <>
-      <ScrollView key={String(review)} contentContainerStyle={layout.content}>
+      <ScrollView key={String(review)} contentContainerStyle={[layout.content, !review && styles.compact]}>
         <Text style={layout.caption}>{quizModes[result.request.mode]}</Text>
-        <Text accessibilityRole="header" style={layout.title}>{review ? 'Revisión de respuestas' : 'Resultados'}</Text>
+        <Text accessibilityRole="header" style={layout.title}>{review ? 'Revisión de respuestas' : 'Evaluación completada'}</Text>
         {review ? result.questions.map((question, index) => {
           const selected = result.answers[question.id];
           const correct = result.correctOptions[question.id];
@@ -32,18 +34,30 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
         }) : (
           <>
             <View style={layout.diagnosticCard}>
-              <Text style={[layout.title, styles.score]}>{result.percentage}%</Text>
-              <Text style={layout.body}>{result.correct} correctas · {result.incorrect} incorrectas</Text>
-              <Text style={layout.caption}>{result.total} preguntas · {minutes} min {seconds} s</Text>
+              <Text style={[layout.title, styles.score]}>{grade} / 10</Text>
+              <Text style={layout.body}>{result.correct} aciertos · {result.incorrect} errores</Text>
+
             </View>
+            {result.progression && <View style={layout.diagnosticCard}>
+              <Text style={layout.label}>Experiencia y recompensas</Text>
+              <View style={styles.row}>
+                <Text style={layout.label}>{result.progression.net > 0 ? '+' : ''}{result.progression.net} XP</Text>
+                <Text style={layout.label}>+{result.progression.sucres} Sucres</Text>
+              </View>
+              {result.progression.assisted > 0 && <Text style={layout.caption}>{result.progression.assisted} asistidas</Text>}
+              {Object.entries(result.progression.changes).map(([id,[before,after]]) => xpRank(before).name !== xpRank(after).name
+                && <View key={id} style={styles.row}><Image source={rankArtwork[xpRank(after).name]} style={styles.badge} resizeMode="contain" /><Text style={[layout.caption, styles.fill]}>{components.find(c => c.id === id)?.label} · {xpRank(before).name} → {xpRank(after).name}
+                {before < 1000 && after >= 1000 ? ' · Dificultad media desbloqueada' : ''}
+                {before < 5000 && after >= 5000 ? ' · Dificultad difícil desbloqueada' : ''}</Text></View>)}
+            </View>}
             <Text accessibilityRole="header" style={layout.label}>Rendimiento por componente</Text>
             {result.components.map(item => {
               const subject = components.find(component => component.id === item.component)!;
               return (
-                <View key={subject.id} style={layout.diagnosticCard}>
-                  <Text style={layout.label}>{subject.label}</Text>
-                  <Text style={layout.body}>{item.correct}/{item.total} · {item.percentage}%</Text>
-                  <ProgressBar value={item.percentage} color={subject.color} />
+                <View key={subject.id} style={styles.row}>
+                  <View style={[styles.dot, { backgroundColor: subject.color }]} />
+                  <Text style={[layout.body, styles.fill]}>{subject.label}</Text>
+                  <Text style={layout.label}>{item.correct}/{item.total}</Text>
                 </View>
               );
             })}
@@ -59,6 +73,11 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
 }
 
 const styles = StyleSheet.create({
+  compact: { gap: 6, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  badge: { width: 26, height: 26 },
+  fill: { flex: 1 },
   score: { color: prisma.accentInk, fontSize: 36, lineHeight: 44 },
   controls: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: 12, gap: 8 },
 });
