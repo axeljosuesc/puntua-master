@@ -63,7 +63,7 @@ function PuntuaHeader({ title }: { title: string }) {
         style={[S.row, { gap: 5, backgroundColor: C.panel, borderRadius: 10, padding: 5 }]}>
         <View style={{ backgroundColor: C.lime, borderRadius: 10, width: 20, height: 20,
           alignItems: 'center', justifyContent: 'center' }}><Text style={S.buttonText}>S</Text></View>
-        <Text style={[S.strong, { color: C.lime }]}>{balance} Sucres</Text>
+        <Text style={[S.strong, { color: C.lime }]}>{balance} </Text>
 
       </View>
       <Text accessibilityRole="header" style={[S.heading, { marginLeft: 'auto', flexShrink: 1 }]}>{title}</Text>
@@ -72,7 +72,7 @@ function PuntuaHeader({ title }: { title: string }) {
 }
 
 const tabs = [
-  ['Libro', 'Libros'], ['Misiones', 'Misiones'], ['Tienda', 'Tienda'], ['Perfil', 'Perfil'],
+  ['Libro', 'LIBRO'], ['Misiones', 'MISIONES'], ['Tienda', 'TIENDA'], ['Perfil', 'PERFIL'],
 ] as const satisfies readonly (readonly [keyof VisualRoutes, string])[];
 
 export function BottomNav({ active, onSelect }: { active: string; onSelect: (name: keyof VisualRoutes) => void }) {

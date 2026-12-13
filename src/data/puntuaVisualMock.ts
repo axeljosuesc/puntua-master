@@ -5,12 +5,12 @@ export const subjects = knowledgeAreaIds.map(id => {
   return { id: component, title, color };
 });
 export const ranks: Record<RankName,Rank> = {
- Postulante:{code:'01',name:'Postulante',description:'Necesitas estudiar mucho y reforzar tus conocimientos básicos.'},
- Aspirante:{code:'02',name:'Aspirante',description:'Estás comenzando a mejorar. Continúa practicando.'},
- Competidor:{code:'03',name:'Competidor',description:'Tienes una buena base, pero todavía debes reforzar algunos conocimientos.'},
- Candidato:{code:'04',name:'Candidato',description:'Estás avanzando hacia una preparación académica sólida.'},
- Destacado:{code:'05',name:'Destacado',description:'Tienes un nivel elevado de preparación. Refuerza tus últimos puntos débiles.'},
- Sobresaliente:{code:'06',name:'Sobresaliente',description:'¡Estás listo para tu examen! Mantén tus conocimientos y sigue practicando.'},
+ Postulante:{code:'1',name:'Postulante',description:'Lo más bajo. Probablemte te ira mal en el examen'},
+ Aspirante:{code:'2',name:'Aspirante',description:''},
+ Competidor:{code:'3',name:'Competidor',description:''},
+ Candidato:{code:'4',name:'Candidato',description:''},
+ Destacado:{code:'5',name:'Destacado',description:''},
+ Sobresaliente:{code:'6',name:'Sobresaliente',description:'Lo más alto. Listo para dar tu examen'},
 };
 export const missions: readonly Mission[] = [
  {id:'d1',title:'Completa una prueba',description:'Finaliza una evaluación.',group:'daily',current:0,goal:1,sucres:20,xp:30,symbol:'▤'},

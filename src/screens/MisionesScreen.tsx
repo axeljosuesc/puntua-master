@@ -37,7 +37,7 @@ function MissionRow({ mission }: { mission: Mission }) {
 export default function MisionesScreen() {
   return (
     <VisualPage title="Misiones">
-      <Text style={S.small}>Progreso y recompensas de ejemplo · S = Sucres</Text>
+      <Text style={S.small}>Progreso y recompensas de ejemplo</Text>
       {groups.map(group => (
         <View key={group.id} style={{ gap: 3 }}>
           <Section title={group.title} />

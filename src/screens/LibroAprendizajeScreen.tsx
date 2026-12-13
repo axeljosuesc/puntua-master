@@ -110,7 +110,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
             </View>
             {index === 0 && <Text style={[S.small, styles.center]}>
               Razonamiento Abstracto estará disponible próximamente.{height >= 640
-                ? '\nActualmente el simulacro incluye cuatro componentes académicos y doce preguntas.' : ''}
+                ? '\n' : ''}
             </Text>}
           </>
         )}

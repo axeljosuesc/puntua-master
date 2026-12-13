@@ -41,7 +41,7 @@ function ChestOdds() {
           })}
         </View>
       ))}
-      <Text style={S.small}>Las probabilidades corresponden a cada recompensa individual. Los artículos pueden repetirse.</Text>
+      <Text style={S.small}></Text>
     </>
   );
 }

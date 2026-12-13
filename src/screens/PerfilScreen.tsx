@@ -60,7 +60,7 @@ function ProfileContent({ account, selection, onAccount }: {
           <Text style={S.small}>{date}</Text>
           <View style={S.row}>
             <View style={{ width: 7, height: 12, borderRadius: 2, backgroundColor: subject.color }} />
-            <Text style={[S.small, S.flex]}>{subject.title}{selection.source === 'cache' ? ' · Copia local' : ''}</Text>
+            <Text style={[S.small, S.flex]}>{subject.title}{selection.source === 'cache' ? '  Copia local' : ''}</Text>
           </View>
         </View>
       </View>
@@ -69,10 +69,9 @@ function ProfileContent({ account, selection, onAccount }: {
         <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={{ width: 58, height: 58 }} />
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
-          <Text style={S.strong}>{progress ? rank.code + ' · ' + rank.name : 'Consultando rango…'}</Text>
-          {progress && <Text style={S.small}>{xp} XP total · Rango basado en tus componentes</Text>}
-          <Text style={S.small}>{loading ? 'Consultando diagnóstico…'
-            : percentage === null ? 'Pendiente de evaluación' : `Diagnóstico inicial · ${percentage}% · ${correct}/${total} aciertos`}</Text>
+          <Text style={S.strong}>{progress ? rank.code + ' - ' + rank.name : 'Consultando rango…'}</Text>
+          {progress && <Text style={S.small}>{xp} XP total </Text>}
+          
         </View>
         <Action label="?" onPress={() => setShowRanks(true)} />
       </View>
@@ -94,8 +93,8 @@ function ProfileContent({ account, selection, onAccount }: {
                 <View style={[S.flex, { gap: 2 }]}>
                   <View style={compact ? [S.row, { flexWrap: 'wrap', gap: 3 }] : undefined}>
                     <Text style={[S.strong, compact && { flexGrow: 1 }]}>{component.title}</Text>
-                    <Text style={S.small}>{progress ? `${score?.xp ?? 0} XP · ${current.name}` : 'Consultando XP'} · {performance !== undefined ? `${performance}%`
-                      : loading ? 'Consultando' : 'Pendiente'}</Text>
+                    <Text style={S.small}>{progress ? `${score?.xp ?? 0} XP / ${current.name}` : 'Consultando XP'}  
+                  </Text>
                   </View>
                   <Progress value={performance} color={component.color} />
                 </View>
@@ -130,11 +129,11 @@ function ProfileContent({ account, selection, onAccount }: {
       </View>
       <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
-        <Text style={S.body}>Cada rango individual depende de su XP. El rango general promedia los cuatro niveles activos y redondea al más cercano.</Text>
+
         {xpRanks.map(({ name, minimum }) => {
           const item = ranks[name];
           const current = !!progress && name === rank.name;
-          const interval = `Desde ${minimum} XP`;
+          const interval = ` ${minimum} XP`;
           return (
             <View key={item.code} style={[S.panel, S.row, current && { borderLeftWidth: 3, borderColor: C.lime }]}>
               <Image source={rankArtwork[name]} resizeMode="contain" accessible={false}
@@ -149,7 +148,7 @@ function ProfileContent({ account, selection, onAccount }: {
             </View>
           );
         })}
-        <Text style={S.small}>Los rangos orientan tu preparación académica. No garantizan aprobar el examen de ingreso.</Text>
+        <Text style={S.small}>Puedes subir de rango haciendo pruebas en el Libro de Aprendizaje.</Text>
       </VisualModal>
     </VisualPage>
   );
