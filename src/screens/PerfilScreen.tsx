@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react';
-import { Image, Text, View, useWindowDimensions } from 'react-native';
+import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
+import { useCallback, useEffect, useState } from 'react';
+import { Image, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
 import { baseProfile, loadProfile } from '../data/puntuaVisualProfile';
 import { rankArtwork } from '../components/AcademicArtwork';
-import { loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
+import { componentXp, generalRank, loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
 import { ranks, subjects } from '../data/puntuaVisualMock';
 import { knowledgeAreas } from '../data/knowledgeAreas';
 import type { AreaSelection } from '../data/knowledgeAreaRepository';
@@ -15,6 +16,9 @@ function ProfileContent({ account, selection, onAccount }: {
   account?: Account; selection: AreaSelection; onAccount: () => void;
 }) {
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
+  const [vibrations, setVibrations] = useState<boolean>();
+  const [vibrationError, setVibrationError] = useState(false);
+  useEffect(() => { void getHapticsEnabled().then(setVibrations); }, []);
   const [progress, setProgress] = useState<LearningProgress>();
   const [loading, setLoading] = useState(true);
   const [showRanks, setShowRanks] = useState(false);
@@ -40,8 +44,7 @@ function ProfileContent({ account, selection, onAccount }: {
   const correct = results?.reduce((sum, result) => sum + result.correct, 0) ?? 0;
   const percentage = total ? Math.round(100 * correct / total) : null;
   const xp = Object.values(progress ?? {}).reduce((sum, item) => sum + item.xp, 0);
-  const rank = ranks[xpRank(xp).name];
-  const nextRank = xpRanks.find(item => item.minimum > xp);
+  const rank = ranks[generalRank(componentXp(progress ?? {})).name];
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
@@ -67,7 +70,7 @@ function ProfileContent({ account, selection, onAccount }: {
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
           <Text style={S.strong}>{progress ? rank.code + ' · ' + rank.name : 'Consultando rango…'}</Text>
-          {progress && <Text style={S.small}>{xp} XP · {nextRank ? (nextRank.minimum-xp) + ' XP para ' + nextRank.name : 'Rango máximo'}</Text>}
+          {progress && <Text style={S.small}>{xp} XP total · Rango basado en tus componentes</Text>}
           <Text style={S.small}>{loading ? 'Consultando diagnóstico…'
             : percentage === null ? 'Pendiente de evaluación' : `Diagnóstico inicial · ${percentage}% · ${correct}/${total} aciertos`}</Text>
         </View>
@@ -112,8 +115,22 @@ function ProfileContent({ account, selection, onAccount }: {
           ))}
         </View>
       </View>
+      <View style={[S.panel, S.row]}>
+        <View style={S.flex}>
+          <Text style={S.strong}>Vibraciones</Text>
+          {vibrations !== undefined && <Text style={S.small}>{vibrations ? 'Activadas' : 'Desactivadas'}</Text>}
+          {vibrationError && <Text accessibilityRole="alert" style={S.small}>No se pudo guardar la preferencia.</Text>}
+        </View>
+        <Switch accessibilityLabel="Vibraciones" disabled={vibrations === undefined} value={vibrations ?? true}
+          onValueChange={enabled => {
+            setVibrations(enabled);
+            setVibrationError(false);
+            void setHapticsEnabled(enabled).catch(() => setVibrationError(true));
+          }} />
+      </View>
       <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
+        <Text style={S.body}>Cada rango individual depende de su XP. El rango general promedia los cuatro niveles activos y redondea al más cercano.</Text>
         {xpRanks.map(({ name, minimum }) => {
           const item = ranks[name];
           const current = !!progress && name === rank.name;

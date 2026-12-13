@@ -1,8 +1,7 @@
+import { haptic } from '../utils/haptics';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { fonts, prisma } from '../prisma';
 import { useEconomy } from '../context/EconomyProvider';
@@ -26,11 +25,11 @@ export const S = StyleSheet.create({
   buttonText: { color: C.obsidian, fontFamily: fonts.strong, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });
 
-export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false, accent }: {
-  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean; accent?: string;
+export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false, accent, tactile = true }: {
+  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean; accent?: string; tactile?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { if (disabled || !onPress) return; if (tactile) void haptic(); onPress(); }}
       style={({ pressed }) => [S.button, expand && S.flex, accent && { backgroundColor: accent },
         (secondary || disabled) && { backgroundColor: disabled ? C.line : C.deep },
         pressed && { opacity: 0.8 }]}>
@@ -76,19 +75,17 @@ const tabs = [
   ['Libro', 'Libros'], ['Misiones', 'Misiones'], ['Tienda', 'Tienda'], ['Perfil', 'Perfil'],
 ] as const satisfies readonly (readonly [keyof VisualRoutes, string])[];
 
-function BottomNav() {
-  const navigation = useNavigation<NativeStackNavigationProp<VisualRoutes>>();
-  const route = useRoute();
+export function BottomNav({ active, onSelect }: { active: string; onSelect: (name: keyof VisualRoutes) => void }) {
   const { width, fontScale } = useWindowDimensions();
   const wraps = width / fontScale < 270;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderColor: C.line,
       padding: 4, backgroundColor: C.deep }}>
       {tabs.map(([name, label]) => {
-        const selected = route.name === name;
+        const selected = active === name;
         return (
           <Pressable key={name} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }}
-            onPress={() => { if (!selected) navigation.replace(name); }}
+            onPress={() => { if (!selected) { void haptic(); onSelect(name); } }}
             style={{ width: wraps ? '50%' : '25%', minHeight: 44, justifyContent: 'center',
               paddingVertical: 4, paddingHorizontal: 2, borderRadius: 8, backgroundColor: selected ? C.violet : C.deep }}>
             <Text style={[S.buttonText, { color: selected ? C.obsidian : C.lavender }]}>{label}</Text>
@@ -105,7 +102,7 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
   const [available, setAvailable] = useState(0);
   const [content, setContent] = useState(0);
   return (
-    <SafeAreaView style={S.safe}>
+    <SafeAreaView style={S.safe} edges={showTabs ? ['top','left','right'] : undefined}>
       <StatusBar style="light" />
       <PuntuaHeader title={title} />
       <ScrollView style={S.flex} scrollEnabled={content > available + 1}
@@ -114,7 +111,6 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
         contentContainerStyle={[S.content, centered && { flexGrow: 1, justifyContent: 'center' }]}>
         {children}
       </ScrollView>
-      {showTabs && <BottomNav />}
     </SafeAreaView>
   );
 }

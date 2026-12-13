@@ -45,6 +45,10 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
                 <Text style={layout.label}>+{result.progression.sucres} Sucres</Text>
               </View>
               {result.progression.assisted > 0 && <Text style={layout.caption}>{result.progression.assisted} asistidas</Text>}
+              {result.generalRankChange && <View style={styles.row}>
+                <Image source={rankArtwork[result.generalRankChange.after]} style={styles.badge} resizeMode="contain" />
+                <Text style={[layout.caption, styles.fill]}>Rango general · {result.generalRankChange.before} → {result.generalRankChange.after}</Text>
+              </View>}
               {Object.entries(result.progression.changes).map(([id,[before,after]]) => xpRank(before).name !== xpRank(after).name
                 && <View key={id} style={styles.row}><Image source={rankArtwork[xpRank(after).name]} style={styles.badge} resizeMode="contain" /><Text style={[layout.caption, styles.fill]}>{components.find(c => c.id === id)?.label} · {xpRank(before).name} → {xpRank(after).name}
                 {before < 1000 && after >= 1000 ? ' · Dificultad media desbloqueada' : ''}

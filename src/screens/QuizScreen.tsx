@@ -1,3 +1,5 @@
+import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
+import { haptic } from '../utils/haptics';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePreventRemove, type NavigationAction } from '@react-navigation/native';
@@ -94,6 +96,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
     if (!owner || !attempt || !question || feedback) return;
     void run(async () => {
       const next = await quizStep(attempt, request, question.id, action);
+      void haptic('reward', attempt.id + ':' + question.id + ':' + action);
       const updated = { ...next, seen: answered };
       setAttempt(updated);
       setSelected(undefined);
@@ -120,12 +123,24 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
         setSelected(undefined);
         setAttempt(next);
         await saveQuizDraft(owner, request, next);
-        if (next.feedback) return;
+        if (next.feedback) {
+          void haptic(selected === next.feedback.correct ? 'correct' : 'incorrect', next.id + ':' + next.feedback.question);
+          return;
+        }
         scroll.current?.scrollTo({ y: 0, animated: false });
       }
       if (Object.keys(next.answers).length === questionCount) {
         const completed = completedQuiz(next, request, await finishQuiz(next));
+        const changes = completed.progression?.changes;
+        const progress = changes ? await loadLearningProgress().catch(() => undefined) : undefined;
+        const general = progress && changes ? generalRankTransition(componentXp(progress), changes) : undefined;
+        if (general && general.before.level !== general.after.level) {
+          completed.generalRankChange = { before: general.before.name, after: general.after.name };
+        }
         await archiveQuiz(owner, completed);
+        if (changes && Object.values(changes).some(([before, after]) => xpRank(after).minimum > xpRank(before).minimum)) {
+          void haptic('promotion', completed.id + ':promotion');
+        }
         setResult(completed);
         economy.retry();
       }
@@ -158,7 +173,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
               <Text style={layout.label}>Potenciador de experiencia</Text>
               {[1, 2, 3].map(n => <View key={n} style={S.row}>{n > 1 && <ItemBadge item={n === 2 ? 'xp_boost_2' : 'xp_boost_3'} />}<Action label={n === 1 ? 'Sin potenciador / reanudar' : 'XP ×' + n}
                 disabled={n > 1 && !(economy.state?.inventory[n === 2 ? 'xp_boost_2' : 'xp_boost_3'])}
-                onPress={() => setBooster(n)} /></View>)}
+                tactile={false} onPress={() => { void haptic('selection'); setBooster(n); }} /></View>)}
             </View>}
             {question && subject && (
               <>
@@ -174,7 +189,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   {(['fifty_fifty','skip_question'] as const).map(item => <View key={item} style={S.row}><ItemBadge item={item} /><Action secondary
                     label={(item === 'fifty_fifty' ? '50/50' : 'Saltar') + ' · ' + (economy.state?.inventory[item] ?? 0)}
                     disabled={busy || !!feedback || !!attempt.assistance?.[question.id] || !economy.state?.inventory[item]}
-                    onPress={() => assist(item)} /></View>)}
+                    tactile={false} onPress={() => assist(item)} /></View>)}
                 </View>}
                 {feedback && <Text accessibilityLiveRegion="polite" style={layout.label}>
                   {attempt?.assistance?.[question.id]?.item === 'skip_question' ? 'Respuesta automática.'
@@ -188,7 +203,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   return (
                   <Pressable key={question.id + ':' + option.id} accessibilityRole="radio"
                     accessibilityState={{ checked: selectedAnswer === option.id, disabled: busy || !!feedback }} disabled={busy || !!feedback}
-                    onPress={() => setSelected(option.id)}
+                    onPress={() => { void haptic('selection'); setSelected(option.id); }}
                     style={[layout.card, styles.option, { backgroundColor: tone }, !feedback && selected === option.id && styles.selected]}>
                     <Text style={styles.letter}>{correct ? '✓' : incorrect ? '✕' : optionIds[index]}</Text>
                     <Text style={[layout.body, S.flex, (correct || incorrect) && { color: '#fff' }]}>{option.text}</Text>
@@ -202,7 +217,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           <View style={[styles.frame, styles.footer]}>
             {question ? <ContinueButton label={feedback ? answered === questionCount ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'
                 : attempt?.feedbackMode ? 'COMPROBAR RESPUESTA' : answered === questionCount - 1 ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'}
-              disabled={!selected && !feedback} busy={busy} onPress={advance} />
+              disabled={!selected && !feedback} tactile={!!feedback ? answered < questionCount : !attempt?.feedbackMode} busy={busy} onPress={advance} />
               : !busy && (!userId || booster !== undefined) && <ContinueButton label={attempt ? 'Finalizar evaluación' : 'Reintentar carga'}
                 onPress={attempt ? advance : load} />}
           </View>

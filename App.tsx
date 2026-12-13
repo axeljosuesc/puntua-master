@@ -1,3 +1,4 @@
+import { haptic } from './src/utils/haptics';
 
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -200,7 +201,7 @@ function LinkText({
 }) {
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={() => { void haptic(); onPress(); }}
       accessibilityRole="button"
     >
       <Text style={styles.link}>{label}</Text>

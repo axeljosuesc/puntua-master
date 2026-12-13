@@ -1,3 +1,4 @@
+import { haptic } from '../utils/haptics';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { prisma, radius, size, space, ui, type academicColors } from '../prisma';
 
@@ -9,16 +10,17 @@ export function ProgressBar({ value, color = prisma.lime }: { value: number; col
   );
 }
 
-export function ContinueButton({ label, onPress, disabled, secondary, busy }: {
+export function ContinueButton({ label, onPress, disabled, secondary, busy, tactile = true }: {
   label: string;
   onPress: () => void;
+  tactile?: boolean;
   disabled?: boolean;
   secondary?: boolean;
   busy?: boolean;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}
-      disabled={disabled || busy} onPress={onPress}
+      disabled={disabled || busy} onPress={() => { if (disabled || busy) return; if (tactile) void haptic(); onPress(); }}
       style={({ pressed }) => [ui.button, secondary && ui.secondary, pressed && ui.pressed, (disabled || busy) && ui.disabled]}>
       {busy ? <ActivityIndicator color={prisma.obsidian} /> : <Text style={ui.buttonText}>{label}</Text>}
     </Pressable>

@@ -9,6 +9,30 @@ export const xpRanks: readonly { name: RankName; minimum: number }[] = [
 ];
 export const xpRank = (xp: number) => [...xpRanks].reverse().find(rank => xp >= rank.minimum) ?? xpRanks[0];
 export type LearningProgress = Partial<Record<SubjectId, { xp: number; correct: number; total: number }>>;
+export const activeRankComponents: readonly SubjectId[] = ['math', 'language', 'social', 'science'];
+export type ComponentXp = Partial<Record<SubjectId, number>>;
+
+export function generalRank(xp: ComponentXp, active = activeRankComponents) {
+  const sum = active.reduce((total, id) => total + xpRanks.indexOf(xpRank(xp[id] ?? 0)) + 1, 0);
+  const average = active.length ? sum / active.length : 1;
+  const level = Math.max(1, Math.min(xpRanks.length, Math.round(average)));
+  return { ...xpRanks[level - 1], level, average };
+}
+
+export function componentXp(progress: LearningProgress): ComponentXp {
+  return Object.fromEntries(Object.entries(progress).map(([id, value]) => [id, value.xp]));
+}
+
+export function generalRankTransition(xp: ComponentXp, changes: Partial<Record<SubjectId, [number, number]>>) {
+  const before = { ...xp };
+  const after = { ...xp };
+  for (const id of activeRankComponents) {
+    const change = changes[id];
+    if (change) [before[id], after[id]] = change;
+  }
+  return { before: generalRank(before), after: generalRank(after) };
+}
+
 export async function loadLearningProgress(): Promise<LearningProgress> {
   const { data, error } = await client().rpc('learning_progress');
   if (error) throw new Error(error.message);

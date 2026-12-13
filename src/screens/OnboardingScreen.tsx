@@ -1,3 +1,4 @@
+import { haptic } from '../utils/haptics';
 
 import React, { useState } from 'react';
 import {
@@ -160,12 +161,14 @@ export default function OnboardingScreen({ onComplete }: Props) {
                 key={option}
                 accessibilityRole="radio"
                 aria-checked={selected}
-                onPress={() =>
+                onPress={() => {
+                  if (selected) return;
+                  void haptic('selection');
                   setAnswers((old) => ({
                     ...old,
                     [pageIndex]: option,
-                  }))
-                }
+                  }));
+                }}
                 style={[
                   styles.option,
                   selected && ui.selected,

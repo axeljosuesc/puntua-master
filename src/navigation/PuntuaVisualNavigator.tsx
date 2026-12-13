@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { createNavigatorFactory, TabRouter, useNavigationBuilder } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LibroAprendizajeScreen from '../screens/LibroAprendizajeScreen';
 import MisionesScreen from '../screens/MisionesScreen';
@@ -11,13 +12,40 @@ import QuizScreen from '../screens/QuizScreen';
 import { EconomyProvider } from '../context/EconomyProvider';
 import PerfilScreen from '../screens/PerfilScreen';
 import AreaConocimientoScreen from '../screens/AreaConocimientoScreen';
-import { Action, C, S } from '../components/PuntuaVisualUI';
+import { Action, BottomNav, C, S } from '../components/PuntuaVisualUI';
 import { KnowledgeAreaError, loadKnowledgeArea, saveKnowledgeArea, type AreaSelection } from '../data/knowledgeAreaRepository';
 import type { QuizRequest } from '../types/quiz';
 
 export type VisualRoutes = { Libro: undefined; Misiones: undefined; Tienda: undefined; Perfil: undefined };
-export type VisualStackRoutes = VisualRoutes & { AperturaCofre: undefined; Quiz: QuizRequest };
+export type VisualStackRoutes = { Secciones: undefined; AperturaCofre: undefined; Quiz: QuizRequest };
 const Stack = createNativeStackNavigator<VisualStackRoutes>();
+function SectionsNavigator({ children, initialRouteName }: {
+  children: React.ReactNode;
+  initialRouteName: keyof VisualRoutes;
+}) {
+  const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, {
+    children, initialRouteName, backBehavior: 'none',
+  });
+  return (
+    <NavigationContent>
+      <View style={S.safe}>
+        {state.routes.map((route, index) => {
+          const visible = index === state.index;
+          return <View key={route.key} style={[S.flex, !visible && { display: 'none' }]}>
+            {descriptors[route.key].render()}
+          </View>;
+        })}
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: C.deep }}>
+          <BottomNav active={state.routes[state.index].name}
+            onSelect={name => navigation.navigate(name)} />
+        </SafeAreaView>
+      </View>
+    </NavigationContent>
+  );
+}
+
+const Sections = createNavigatorFactory(SectionsNavigator)();
+
 type State = { status: 'loading' | 'select' } | { status: 'error'; title: string; message: string }
   | { status: 'ready'; selection: AreaSelection; initial: keyof VisualRoutes };
 
@@ -77,13 +105,18 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
 
   return (
     <EconomyProvider key={userId ?? 'guest'} userId={userId}>
-      <Stack.Navigator initialRouteName={state.initial} screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Stack.Screen>
-        <Stack.Screen name="Misiones" component={MisionesScreen} />
-        <Stack.Screen name="Tienda" component={TiendaScreen} />
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.obsidian } }}>
+        <Stack.Screen name="Secciones">{() =>
+          <Sections.Navigator initialRouteName={state.initial}>
+            <Sections.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Sections.Screen>
+            <Sections.Screen name="Misiones" component={MisionesScreen} />
+            <Sections.Screen name="Tienda" component={TiendaScreen} />
+            <Sections.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Sections.Screen>
+          </Sections.Navigator>
+        }</Stack.Screen>
         <Stack.Screen name="AperturaCofre" component={AperturaCofreScreen} />
-        <Stack.Screen name="Quiz" component={QuizScreen} options={{ gestureEnabled: false }} />
-        <Stack.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Stack.Screen>
+        <Stack.Screen name="Quiz" component={QuizScreen}
+          options={{ gestureEnabled: false, contentStyle: { backgroundColor: C.crystal } }} />
       </Stack.Navigator>
     </EconomyProvider>
   );

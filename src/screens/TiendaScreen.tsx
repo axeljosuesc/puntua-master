@@ -1,8 +1,10 @@
+import { haptic } from '../utils/haptics';
 import { ItemBadge } from '../components/ItemBadge';
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Action, C, S, Section, VisualModal, VisualPage } from '../components/PuntuaVisualUI';
 import { shopArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
@@ -44,7 +46,8 @@ function ChestOdds() {
   );
 }
 
-export default function TiendaScreen({ navigation }: NativeStackScreenProps<VisualStackRoutes, 'Tienda'>) {
+export default function TiendaScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
   const { state, failed, retry, buy } = useEconomy();
   const [dialog, setDialog] = useState<Dialog>();
   const [error, setError] = useState('');
@@ -85,7 +88,10 @@ export default function TiendaScreen({ navigation }: NativeStackScreenProps<Visu
     setBusy(true);
     setError('');
     try {
-      await buy(confirmId);
+      const purchased = await buy(confirmId);
+      if (purchased.pending?.chest === confirmId) {
+        void haptic('correct', purchased.pending.id + ':purchase');
+      }
       setDialog(undefined);
       navigation.push('AperturaCofre');
     } catch (failure) {
@@ -131,7 +137,7 @@ export default function TiendaScreen({ navigation }: NativeStackScreenProps<Visu
           {itemIds.map(id => (
             <Pressable key={id} accessibilityRole="button" disabled={!state || busy}
               accessibilityLabel={`${items[id].title}, ${state?.inventory[id] ?? 'cantidad sin cargar'}`}
-              onPress={() => setDialog({ kind: 'item', id })}
+              onPress={() => { void haptic(); setDialog({ kind: 'item', id }); }}
               style={[S.panel, styles.inventoryCell, reflow && styles.wideCell]}>
               <ItemBadge item={id} />
               <Text style={[S.small, styles.center]}>{items[id].short}</Text>
@@ -161,7 +167,7 @@ export default function TiendaScreen({ navigation }: NativeStackScreenProps<Visu
           actions={<View style={S.row}>
             <Action label="CANCELAR" secondary expand disabled={busy} onPress={closeDialog} />
             <Action label={busy ? 'GUARDANDO…' : 'COMPRAR'} accent={C.lime} expand
-              disabled={busy} onPress={() => void confirm()} />
+              disabled={busy} tactile={false} onPress={() => void confirm()} />
           </View>}>
           <Image source={shopArtwork.closed} resizeMode="contain" accessible={false}
             style={{ width: '100%', height: 90 }} />

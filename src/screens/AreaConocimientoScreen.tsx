@@ -1,3 +1,4 @@
+import { haptic } from '../utils/haptics';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,7 +42,7 @@ export default function AreaConocimientoScreen({ onSave, onExit }: {
             const checked = selected === id;
             return (
               <Pressable key={id} accessibilityRole="radio" aria-checked={checked} accessibilityState={{ checked, disabled: saving }}
-                disabled={saving} onPress={() => { setSelected(id); setError(''); }}
+                disabled={saving} onPress={() => { void haptic('selection'); setSelected(id); setError(''); }}
                 style={[S.panel, S.row, { minHeight: 48, borderWidth: 1, borderColor: checked ? C.violet : C.line }]}>
                 <View style={{ width: 7, height: 24, borderRadius: 4, backgroundColor: color }} />
                 <Text style={[S.strong, S.flex]}>{title}</Text>
