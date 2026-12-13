@@ -43,3 +43,9 @@ Se volvieron a ejecutar las ocho pruebas existentes y la prueba de progresión e
 Estos resultados corresponden a la versión anterior a la interfaz de retroalimentación. La migración 09 se probó localmente y se confirmó su instalación en producción.
 
 En esta iteración pasaron las diez pruebas de Node, incluidas las trece notas posibles y los límites de XP con las seis insignias. PostgreSQL local verificó la confirmación, el consumo repetido sin duplicación, la reanudación, la protección de respuestas futuras y el rechazo de cambios al finalizar. Las exportaciones Android, iOS y web finalizaron durante la iteración. Quedan pendientes las comprobaciones visuales en las cuatro resoluciones y la validación de la interfaz nueva en Expo Go.
+
+## Rango general por componentes
+
+El titular de PUNTUA confirmó el funcionamiento de los rangos individuales y sus insignias. El rango general promedia los niveles 1 a 6 de Matemáticas, Lengua y Literatura, Ciencias Sociales y Ciencias Naturales. El promedio se redondea al nivel más cercano, con las mitades hacia arriba. Un componente activo sin XP registrada aporta el nivel Postulante. La XP total suma los cinco componentes, incluido Razonamiento Abstracto.
+
+Perfil y Resultados comparten el cálculo en learningProgress.ts. Supabase conserva la XP por componente y devuelve los cambios confirmados por evaluación. Resultados combina esos cambios con la consulta de progreso para los componentes restantes. Si la consulta falla, conserva la nota y los cambios individuales. El rango general se deriva en el cliente, sin una migración ni un rango guardado por separado.

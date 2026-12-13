@@ -76,3 +76,15 @@ Las migraciones 05 a 08 incorporan selección adaptativa, respuestas confirmadas
 ## Retroalimentación inmediata
 
 La migración 09 confirma cada respuesta en el servidor y devuelve la corrección de esa pregunta. Continuar es una acción independiente. 50/50 quita dos tarjetas sin cambiar las letras de las demás. Saltar muestra la corrección antes de avanzar. La nota sobre diez se calcula para la presentación a partir del resultado validado. Los borradores antiguos exclusivamente locales conservan su flujo previo. Los invitados pueden recibir retroalimentación en intentos nuevos con su credencial de intento. Sus comodines y potenciadores siguen sin integrarse al quiz.
+
+## Retroalimentación háptica
+
+Perfil guarda el ajuste Vibraciones en AsyncStorage. Las pulsaciones normales y las selecciones usan efectos ligeros. Los aciertos, errores y comodines usan efectos después de una respuesta válida del servidor. Las correcciones restauradas en un intento pendiente se muestran en silencio. Los ascensos se reproducen al finalizar una evaluación con un cambio confirmado. La web usa un comportamiento sin vibración. La sensación y duración requieren comprobación en dispositivos físicos con Expo Go.
+
+## Ajuste de intensidad y navegación
+
+La pulsación normal usa impacto medio en iOS y Context_Click en Android. Las pestañas solicitan ese efecto sin esperar a que termine. Las respuestas conservan las notificaciones nativas de éxito y error. El ajuste del Perfil sigue aplicándose a todos los efectos.
+
+Las cuatro secciones principales comparten una barra inferior y conservan sus vistas al cambiar de pestaña. El quiz y la apertura de cofres mantienen escenas independientes con el fondo de cada interfaz. En Chrome, Especialidad conservó su página al cambiar de pestaña y al volver de un quiz de invitado. La sensación háptica y los fotogramas de transición nativos siguen pendientes de verificación en Expo Go.
+
+La validación previa a la publicación pasó TypeScript, ESLint, git diff --check y las 13 pruebas de Node. La versión instalada de expo-haptics, 58.0.8, coincide con la recomendada por el SDK de Expo instalado. La verificación física de la intensidad, la duración y las transiciones sigue pendiente.
