@@ -1,3 +1,4 @@
+import { QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
 import { useMissions } from '../context/MissionProvider';
@@ -10,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../auth/AuthProvider';
 import { AreaLabel, ContinueButton, ProgressBar, createLayout, useLayout } from '../components/DiagnosticUI';
-import { Action, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
+import { Action, PuntuaHeader, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
 import { components } from '../data/diagnosticComponents';
 import { completedQuiz, questionCount } from '../data/learningQuiz';
 import { ItemBadge } from '../components/ItemBadge';
@@ -129,11 +130,11 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
         setSelected(undefined);
         setAttempt(next);
         await saveQuizDraft(owner, request, next);
+        scroll.current?.scrollTo({ y: 0, animated: false });
         if (next.feedback) {
           void haptic(selected === next.feedback.correct ? 'correct' : 'incorrect', next.id + ':' + next.feedback.question);
           return;
         }
-        scroll.current?.scrollTo({ y: 0, animated: false });
       }
       if (Object.keys(next.answers).length === questionCount) {
         const completed = completedQuiz(next, request, await finishQuiz(next));
@@ -157,6 +158,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
   return (
     <SafeAreaView style={layout.page}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <PuntuaHeader />
       {result ? <QuizResultsScreen result={result} onExit={() => navigation.goBack()} /> : (
         <>
           <View style={[styles.frame, styles.header]}>
@@ -185,9 +187,14 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
             {question && subject && (
               <>
                 <View style={[layout.diagnosticCard, styles.prompt, { borderLeftColor: subject.color }]}>
-                  <View style={styles.metadata}>
-                    <AreaLabel label={subject.label} color={subject.color} />
-                    {!!question.difficulty?.trim() && <Text style={layout.caption}>{question.difficulty}</Text>}
+                  <View style={S.row}>
+                    <QuizNebou subject={question.component}
+                      correct={feedback?.question === question.id && attempt?.assistance?.[question.id]?.item !== 'skip_question'
+                        ? selectedAnswer === feedback.correct : undefined} />
+                    <View style={S.flex}>
+                      <AreaLabel label={subject.label} color={subject.color} />
+                      {!!question.difficulty?.trim() && <Text style={layout.caption}>{question.difficulty}</Text>}
+                    </View>
                   </View>
                   <Text style={layout.label}>{question.prompt}</Text>
                 </View>

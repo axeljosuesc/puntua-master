@@ -1,3 +1,5 @@
+import { quizArtwork } from './GameArtwork';
+import type { SubjectId } from '../types/puntuaVisual';
 import { themedStyles } from '../theme/ThemeProvider';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { radius } from '../prisma';
@@ -26,6 +28,14 @@ export function PrismaMark({ compact = false }: { compact?: boolean }) {
         accessible accessibilityLabel="PUNTUA" />
     </View>
   );
+}
+
+export function QuizNebou({ subject, correct, size = 68 }: {
+  subject: SubjectId; correct?: boolean; size?: number;
+}) {
+  const reaction = correct == null ? 'neutral' : correct ? 'correct' : 'incorrect';
+  return <Image key={subject + reaction} source={quizArtwork[subject][reaction]} resizeMode="contain"
+    style={{ width: size, height: size }} accessible={false} />;
 }
 
 export function Nebou({ pose, diameter }: { pose: keyof typeof nebou; diameter: number }) {

@@ -1,6 +1,6 @@
+import { Nebou, QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
-import { missionRewardLabel } from '../data/missions';
-import { Action, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
+import { Action, RewardLabel, SucreIcon, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ContinueButton, useLayout } from '../components/DiagnosticUI';
@@ -30,9 +30,12 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           const label = (id: string) => question.options.find(option => option.id === id)?.text;
           return (
             <View key={question.id} style={layout.diagnosticCard}>
-              <Text style={[layout.caption, { color: wasCorrect ? colors.success : colors.error }]}>
-                {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
-              </Text>
+              <View style={S.row}>
+                <QuizNebou subject={question.component} correct={wasCorrect} size={48} />
+                <Text style={[layout.caption, S.flex, { color: wasCorrect ? colors.success : colors.error }]}>
+                  {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
+                </Text>
+              </View>
               <Text style={layout.label}>{question.prompt}</Text>
               <Text style={layout.body}>Tu respuesta · {label(selected)}</Text>
               <Text style={layout.body}>Respuesta correcta · {label(correct)}</Text>
@@ -41,15 +44,18 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
         }) : (
           <>
             <View style={layout.diagnosticCard}>
-              <Text style={[layout.title, styles.score]}>{grade} / 10</Text>
+              <View style={[S.row, { justifyContent: 'center', flexWrap: 'wrap' }]}>
+                <Nebou pose="celebrating" diameter={72} />
+                <Text style={[layout.title, styles.score]}>{grade} / 10</Text>
+              </View>
               <Text style={layout.body}>{result.correct} aciertos · {result.incorrect} errores</Text>
 
             </View>
             {result.progression && <View style={layout.diagnosticCard}>
               <Text style={layout.label}>Experiencia y recompensas</Text>
-              <View style={styles.row}>
+              <View style={[styles.row, { flexWrap: 'wrap' }]}>
                 <Text style={layout.label}>{result.progression.net > 0 ? '+' : ''}{result.progression.net} XP</Text>
-                <Text style={layout.label}>+{result.progression.sucres} Sucres</Text>
+                <View style={S.row}><SucreIcon /><Text style={layout.label}>+{result.progression.sucres} Sucres</Text></View>
               </View>
               {result.progression.assisted > 0 && <Text style={layout.caption}>{result.progression.assisted} asistidas</Text>}
               {result.generalRankChange && <View style={styles.row}>
@@ -81,7 +87,7 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
         <Text style={S.body}>Consulta Misiones para reclamar los premios pendientes.</Text>
         {result.missionRewards?.map((mission, index) => <View key={index} style={S.panel}>
           <Text style={S.strong}>{mission.title}</Text>
-          <Text style={S.body}>{missionRewardLabel(mission.reward)}</Text>
+          <RewardLabel reward={mission.reward} />
         </View>)}
       </VisualModal>
       <View style={styles.controls}>

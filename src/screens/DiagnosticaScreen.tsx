@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AreaLabel, ContinueButton, useLayout, ProgressBar } from '../components/DiagnosticUI';
-import { Nebou } from '../components/PrismaArtwork';
+import { QuizNebou } from '../components/PrismaArtwork';
 import { radius, size, space, useUI, createUI } from '../prisma';
 import { components } from '../data/diagnosticComponents';
 import { questions, type OptionId } from '../data/DiagnosticaQuestions';
@@ -126,7 +126,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
                     <Text style={layout.label}>{question.prompt}</Text>
                   </View>
                   <View style={styles.mascotRow}>
-                    <Nebou pose={!selected ? 'thinking' : selected === question.correct ? 'celebrating' : 'coaching'} diameter={selected ? 88 : 100} />
+                    <QuizNebou subject={component.id} correct={selected ? selected === question.correct : undefined} size={88} />
                     {selected && (
                       <Text aria-live="polite" style={[layout.label, styles.feedback, {
                         color: selected === question.correct ? colors.success : colors.error,
