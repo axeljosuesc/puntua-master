@@ -51,7 +51,7 @@ function ProfileContent({ account, selection, onAccount }: {
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
-  const date = profile.guest ? 'Modo invitado' : since ? `Preuniversitario desde: ${since}` : 'Fecha de registro no disponible';
+  const date = profile.guest ? 'Modo invitado' : since ? `Miembro desde: ${since}` : 'Fecha de registro no disponible';
 
   return (
     <VisualPage title="Perfil">
