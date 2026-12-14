@@ -143,32 +143,47 @@ function Field(props: {
   value: string;
   setValue: (v: string) => void;
   password?: boolean;
+  allowReveal?: boolean;
   email?: boolean;
 }) {
+  const [visible, setVisible] = useState(false);
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder={props.label}
-        placeholderTextColor={colors.textMuted}
-        value={props.value}
-        onChangeText={props.setValue}
-        secureTextEntry={props.password}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType={props.email ? 'email-address' : 'default'}
-        autoComplete={
-          props.email
-            ? 'email'
-            : props.password
-              ? 'password'
-              : 'off'
-        }
-      />
+      <View>
+        <TextInput
+          style={[styles.input, props.allowReveal && styles.revealInput]}
+          placeholder={props.label}
+          placeholderTextColor={colors.textMuted}
+          value={props.value}
+          onChangeText={props.setValue}
+          secureTextEntry={props.password && !visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType={props.email ? 'email-address' : 'default'}
+          autoComplete={
+            props.email
+              ? 'email'
+              : props.password
+                ? 'password'
+                : 'off'
+          }
+        />
+        {props.password && props.allowReveal && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            style={styles.revealButton}
+            onPress={() => setVisible(current => !current)}
+          >
+            <View style={styles.eye}><View style={styles.pupil} /></View>
+            {visible && <View style={styles.eyeSlash} />}
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
@@ -268,6 +283,7 @@ function Login({
         value={password}
         setValue={setPassword}
         password
+        allowReveal
       />
 
       <Action
@@ -819,6 +835,15 @@ const useStyles = themedStyles(colors => {
     field: { marginBottom: space.lg },
     label: { ...ui.caption, color: colors.textPrimary, marginBottom: space.xs },
     input: ui.input,
+    revealInput: { paddingRight: 52 },
+    revealButton: { position: 'absolute', right: 1, top: 1, bottom: 1, width: 48,
+      alignItems: 'center', justifyContent: 'center' },
+    eye: { width: 18, height: 18, borderWidth: 2, borderColor: colors.textPrimary,
+      borderTopLeftRadius: 14, borderBottomRightRadius: 14, borderTopRightRadius: 2,
+      borderBottomLeftRadius: 2, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+    pupil: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textPrimary },
+    eyeSlash: { position: 'absolute', width: 26, height: 2, backgroundColor: colors.textPrimary,
+      transform: [{ rotate: '45deg' }] },
     action: { marginTop: space.sm },
     link: { ...ui.label, color: colors.accentText, textAlign: 'center', paddingVertical: space.md, marginTop: space.xs },
     paragraph: { ...ui.body, marginBottom: space.md },
