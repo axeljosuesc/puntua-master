@@ -1,5 +1,6 @@
 import type { ThemeMode } from './colors';
 
+export type ThemePreference = ThemeMode | 'system';
 export const themePreferenceKey = 'puntua.theme.preference';
 export const defaultThemeMode: ThemeMode = 'dark';
 
@@ -11,15 +12,15 @@ type Storage = {
 export function createThemePreference(storage: Storage) {
   let queue = Promise.resolve();
   return {
-    async load(): Promise<ThemeMode> {
+    async load(): Promise<ThemePreference> {
       try {
         const stored = await storage.getItem(themePreferenceKey);
-        return stored === 'light' || stored === 'dark' ? stored : defaultThemeMode;
+        return stored === 'system' || stored === 'light' || stored === 'dark' ? stored : defaultThemeMode;
       } catch {
         return defaultThemeMode;
       }
     },
-    save(mode: ThemeMode) {
+    save(mode: ThemePreference) {
       const write = queue.then(() => storage.setItem(themePreferenceKey, mode));
       queue = write.catch(() => {});
       return write;

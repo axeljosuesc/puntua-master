@@ -1,18 +1,20 @@
+import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { oceanBlue, type ThemeColors, type ThemeMode } from './colors';
-import { createThemePreference, defaultThemeMode } from './preference';
+import { createThemePreference, defaultThemeMode, type ThemePreference } from './preference';
 
 const preference = createThemePreference(AsyncStorage);
 const ThemeContext = createContext<{
   mode: ThemeMode;
+  selectedMode: ThemePreference;
   colors: ThemeColors;
   saveFailed: boolean;
-  setMode: (mode: ThemeMode) => void;
+  setMode: (mode: ThemePreference) => void;
 } | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setSelectedMode] = useState<ThemeMode | null>(null);
+  const [mode, setSelectedMode] = useState<ThemePreference | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const revision = useRef(0);
 
@@ -24,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
 
-  const setMode = useCallback((next: ThemeMode) => {
+  const setMode = useCallback((next: ThemePreference) => {
     const currentRevision = ++revision.current;
     setSelectedMode(next);
     setSaveFailed(false);
@@ -33,8 +35,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const current = mode ?? defaultThemeMode;
-  const value = useMemo(() => ({ mode: current, colors: oceanBlue[current], saveFailed, setMode }), [current, saveFailed, setMode]);
+  const system = useColorScheme();
+  const selectedMode = mode ?? defaultThemeMode;
+  const current = selectedMode === 'system' ? (system === 'light' ? 'light' : 'dark') : selectedMode;
+  const value = useMemo(() => ({ mode: current, selectedMode, colors: oceanBlue[current], saveFailed, setMode }),
+    [current, selectedMode, saveFailed, setMode]);
   if (mode === null) return null;
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

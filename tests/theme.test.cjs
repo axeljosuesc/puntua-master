@@ -16,7 +16,7 @@ const { oceanBlue } = load('colors');
 const { createThemePreference, themePreferenceKey } = load('preference');
 
 test('recupera la apariencia del dispositivo y usa oscuro como respaldo', async () => {
-  for (const [stored, expected] of [[null, 'dark'], ['auto', 'dark'], ['dark', 'dark'], ['light', 'light']]) {
+  for (const [stored, expected] of [[null, 'dark'], ['auto', 'dark'], ['dark', 'dark'], ['light', 'light'], ['system', 'system']]) {
     const repository = createThemePreference({
       getItem: async key => {
         assert.equal(key, themePreferenceKey);
