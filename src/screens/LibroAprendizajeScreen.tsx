@@ -9,15 +9,21 @@ import { Action, C, S, VisualPage } from '../components/PuntuaVisualUI';
 import { currentWeakness, loadLearningProgress } from '../data/learningProgress';
 import { weakestComponent } from '../data/academicPerformance';
 import { bookTarget } from '../data/bookMode';
-import { knowledgeAreas, type KnowledgeArea } from '../data/knowledgeAreas';
+import { isLearningComponent } from '../data/learningQuiz';
+import { knowledgeAreas, knowledgeAreaIds, type KnowledgeArea } from '../data/knowledgeAreas';
 import { subjects } from '../data/puntuaVisualMock';
 import { loadProfileDiagnostic } from '../data/puntuaVisualProfile';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 
 const modes = ['SIMULACRO GENERAL', 'ESPECIALIDAD', 'MI PUNTO DÉBIL'] as const;
 
+const specialties = knowledgeAreaIds.filter(id => isLearningComponent(knowledgeAreas[id].component));
+
 export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }) {
   const [index, setIndex] = useState(-1);
+  const [selectedSpecialty, setSelectedSpecialty] = useState(
+    () => specialties.includes(area) ? area : specialties[0],
+  );
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
   const opening = useRef(false);
   const [weakest, setWeakest] = useState<ReturnType<typeof weakestComponent>>();
@@ -49,7 +55,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
     return () => { active = false; };
   }, [userId, weaknessPage]));
 
-  const specialty = knowledgeAreas[area];
+  const specialty = knowledgeAreas[selectedSpecialty];
   const weakness = !loading && weakest ? subjects.find(subject => subject.id === weakest.subject) : undefined;
   const subject = index === 1 ? specialty : weaknessPage ? weakness : undefined;
   const component = bookTarget(index, specialty.component, weakness?.id);
@@ -58,7 +64,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
     : index === 1 ? subjectArtwork[specialty.component] : weakness && subjectArtwork[weakness.id];
   // The source illustrations are portrait. Reserve space for the fixed navigation and controls.
   const artHeight = Math.max(120, Math.min(460, height - insets.top - insets.bottom
-    - (cover ? 150 : index === 0 ? 312 : 284) - Math.max(0, fontScale - 1) * 70));
+    - (cover ? 150 : index === 0 ? 312 : index === 1 ? 388 : 284) - Math.max(0, fontScale - 1) * 70));
 
   function goTo(next: number) {
     if (next === 2) setLoading(true);
@@ -79,6 +85,16 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
           <>
             <Text accessibilityRole="header" style={[S.title, styles.center]}>{modes[index]}</Text>
             {subject && <Text style={[S.strong, styles.center]}>{subject.title}</Text>}
+            {index === 1 && (
+              <View style={[S.row, { flexWrap: 'wrap' }]}>
+                {specialties.map(id => (
+                  <View key={id} style={{ flexBasis: '46%', flexGrow: 1 }}>
+                    <Action label={knowledgeAreas[id].title} secondary={id !== selectedSpecialty}
+                      onPress={() => setSelectedSpecialty(id)} />
+                  </View>
+                ))}
+              </View>
+            )}
             {weaknessPage && (
               <Text style={[S.small, styles.center]}>
                 {loading ? 'Consultando rendimiento…' : weakness && weakest
