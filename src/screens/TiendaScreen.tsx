@@ -132,7 +132,7 @@ export default function TiendaScreen() {
 
   return (
     <VisualPage title="Tienda">
-      <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>LA TIENDA DE NEBOU</Text>
+      <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>TIENDA DE NEBOU</Text>
       <Image source={shopArtwork.nebou} resizeMode="contain" accessibilityLabel="Nebou en la tienda"
         accessible style={{ width: '100%', height: heroHeight }} />
       <View style={styles.section}>

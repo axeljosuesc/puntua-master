@@ -27,11 +27,11 @@ export type ChestId = typeof chestIds[number];
 type Chest = { title: string; label: string; price: number; count: number; color: string; weights: Record<ItemId, number> };
 
 export const chests = {
-  common: { title: 'Cofre común', label: 'Común', price: 150, count: 3, color: commonColor,
+  common: { title: 'SIMPLE', label: 'Común', price: 150, count: 3, color: commonColor,
     weights: { fifty_fifty: 475, streak_protection: 475, skip_question: 50, xp_boost_2: 0, xp_boost_3: 0 } },
-  special: { title: 'Cofre especial', label: 'Especial', price: 250, count: 5, color: specialColor,
+  special: { title: 'ESPECIAL', label: 'Especial', price: 250, count: 5, color: specialColor,
     weights: { fifty_fifty: 250, streak_protection: 250, skip_question: 250, xp_boost_2: 250, xp_boost_3: 0 } },
-  superior: { title: 'Cofre superior', label: 'Superior', price: 500, count: 7, color: supremeColor,
+  superior: { title: 'ÉPICO', label: 'Superior', price: 500, count: 7, color: supremeColor,
     weights: { fifty_fifty: 332, streak_protection: 0, skip_question: 332, xp_boost_2: 332, xp_boost_3: 4 } },
 } satisfies Record<ChestId, Chest>;
 
