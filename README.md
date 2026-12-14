@@ -72,3 +72,13 @@ Para trabajar en el banco de preguntas y los quizzes de aprendizaje, el punto de
 ## Supabase
 
 Las migraciones `01_profiles.sql`, `02_diagnostic.sql` y `03_knowledge_area.sql` ya se aplicaron al proyecto compartido. Consérvalas como referencia del esquema actual. Antes de volver a ejecutar SQL o cambiar el esquema, revisa el destino y acuerda el cambio con el equipo. Para desarrollar y probar la app con el proyecto existente solo necesitas la URL y la clave publicable.
+
+### Fotos de perfil y ajustes
+
+Para habilitar fotos, revisa [14_profile_avatars.sql](supabase/14_profile_avatars.sql) y ejecútalo una vez en el editor SQL del entorno autorizado con Supabase Storage activo. Si ya existe el bucket `puntua-avatars`, revisa su configuración antes de continuar. La migración crea un bucket privado limitado a JPEG de 512 KiB y políticas de acceso por cuenta. No requiere claves adicionales en la app.
+
+La ruta fija `<auth.uid()>/avatar.jpg` identifica la foto. Al reemplazarla se sobrescribe ese único objeto. Eliminarla borra el objeto y recupera las iniciales. El perfil consulta la foto al recuperar el foco y solicita una URL firmada de diez minutos. Trata esos enlaces como privados hasta que caduquen. Los invitados conservan sus iniciales. Las preferencias de apariencia y vibración se guardan por dispositivo.
+
+Para probar, ejecuta `npx expo start --clear` y abre el QR con Expo Go compatible con SDK 58. Desde Ajustes, cambia el tema y la vibración, reinicia y comprueba que se conservan. En Perfil prueba cancelar, denegar cámara, elegir desde la galería, tomar una foto, confirmar y eliminar. Comprueba la misma cuenta en otro dispositivo y una segunda cuenta independiente. Para verificar los textos de permisos propios de la app y la configuración nativa, usa una nueva compilación de desarrollo.
+
+Ejecuta `node --test tests/*.test.cjs` para las pruebas unitarias. Con PGlite externo disponible en `NODE_PATH`, ejecuta `node tests/avatar.postgres.cjs` y `node tests/progression.postgres.cjs`. La primera prueba simula las tablas de Storage y valida las políticas de aislamiento localmente.
