@@ -9,6 +9,7 @@ import MisionesScreen from '../screens/MisionesScreen';
 import TiendaScreen from '../screens/TiendaScreen';
 import AperturaCofreScreen from '../screens/AperturaCofreScreen';
 import QuizScreen from '../screens/QuizScreen';
+import { MissionProvider } from '../context/MissionProvider';
 import { EconomyProvider } from '../context/EconomyProvider';
 import PerfilScreen from '../screens/PerfilScreen';
 import AreaConocimientoScreen from '../screens/AreaConocimientoScreen';
@@ -105,6 +106,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
 
   return (
     <EconomyProvider key={userId ?? 'guest'} userId={userId}>
+      <MissionProvider userId={userId}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.obsidian } }}>
         <Stack.Screen name="Secciones">{() =>
           <Sections.Navigator initialRouteName={state.initial}>
@@ -118,6 +120,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
         <Stack.Screen name="Quiz" component={QuizScreen}
           options={{ gestureEnabled: false, contentStyle: { backgroundColor: C.crystal } }} />
       </Stack.Navigator>
+      </MissionProvider>
     </EconomyProvider>
   );
 }

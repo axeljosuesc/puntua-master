@@ -1,3 +1,4 @@
+import { useMissions } from '../context/MissionProvider';
 import { haptic } from '../utils/haptics';
 import { ItemBadge } from '../components/ItemBadge';
 import { useRef, useState } from 'react';
@@ -48,8 +49,9 @@ function ChestOdds() {
 
 export default function TiendaScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
-  const { state, failed, retry, buy } = useEconomy();
+  const { state, failed, retry, buy, openReward } = useEconomy();
   const [dialog, setDialog] = useState<Dialog>();
+  const { state: missions, refresh: refreshMissions } = useMissions();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const purchasing = useRef(false);
@@ -102,6 +104,24 @@ export default function TiendaScreen() {
     }
   }
 
+  async function startReward(id: string) {
+    if (purchasing.current) return;
+    purchasing.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const opened = await openReward(id);
+      if (opened.pending) navigation.push('AperturaCofre');
+      void refreshMissions();
+    } catch {
+      setError('No se pudo abrir el cofre de misión. Revisa la apertura pendiente o vuelve a intentarlo.');
+      retry();
+    } finally {
+      purchasing.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <VisualPage title="Tienda">
       <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>LA TIENDA DE NEBOU</Text>
@@ -131,6 +151,20 @@ export default function TiendaScreen() {
         {state?.pending && <Action label="Retomar apertura" secondary
           onPress={() => navigation.push('AperturaCofre')} />}
       </View>
+      {!!missions?.chests.length && <View style={styles.section}>
+        <Section title="Cofres de misiones" />
+        {chestIds.map(id => {
+          const entries = missions.chests.filter(entry => entry.chest === id);
+          return entries.length > 0 && <View key={id} style={[S.panel, S.row]}>
+            <Text style={[S.body, S.flex]}>{chests[id].title} · {entries.length}</Text>
+            <Action label="Abrir" disabled={busy || !state || !!state.pending}
+              onPress={() => void startReward(entries[0].id)} />
+          </View>;
+        })}
+        {missions.chests.some(entry => entry.chest === 'legend') && <Text style={S.body}>
+          Cofre Leyenda obtenido ({missions.chests.filter(entry => entry.chest === 'legend').length}) · Próximamente disponible para abrir.
+        </Text>}
+      </View>}
       <View style={styles.section}>
         <Section title="Tus ítems" />
         <View style={[styles.cardRow, reflow && styles.wrapped]}>

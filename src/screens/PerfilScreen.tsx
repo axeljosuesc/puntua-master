@@ -1,3 +1,4 @@
+import { useMissions } from '../context/MissionProvider';
 import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Switch, Text, View, useWindowDimensions } from 'react-native';
@@ -16,6 +17,7 @@ function ProfileContent({ account, selection, onAccount }: {
   account?: Account; selection: AreaSelection; onAccount: () => void;
 }) {
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
+  const { state: missions, busy: loadingMissions, failed: missionsFailed, refresh: refreshMissions } = useMissions();
   const [vibrations, setVibrations] = useState<boolean>();
   const [vibrationError, setVibrationError] = useState(false);
   useEffect(() => { void getHapticsEnabled().then(setVibrations); }, []);
@@ -40,9 +42,6 @@ function ProfileContent({ account, selection, onAccount }: {
 
   const subject = knowledgeAreas[selection.area];
   const results = profile.diagnostic?.results;
-  const total = results?.reduce((sum, result) => sum + result.total, 0) ?? 0;
-  const correct = results?.reduce((sum, result) => sum + result.correct, 0) ?? 0;
-  const percentage = total ? Math.round(100 * correct / total) : null;
   const xp = Object.values(progress ?? {}).reduce((sum, item) => sum + item.xp, 0);
   const rank = ranks[generalRank(componentXp(progress ?? {})).name];
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
@@ -104,16 +103,20 @@ function ProfileContent({ account, selection, onAccount }: {
         })}
       </View>
 
-      <View style={{ gap: 3 }}>
-        <Section title="Estadísticas · Próximamente" />
-        <View style={[S.row, { alignItems: 'stretch', gap: 4 }]}>
-          {['Racha actual', 'Mejor racha'].map(label => (
-            <View key={label} style={[S.panel, S.flex]}>
-              <Text style={S.small}>{label}</Text><Text style={S.strong}>—</Text>
-            </View>
-          ))}
-        </View>
-      </View>
+      {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
+        <Section title="Racha de estudio" />
+        {missions ? <>
+          <Text style={S.body}>Actual {missions.streak.current} · Máxima {missions.streak.best} días</Text>
+          <Text style={S.small}>{missions.streak.protectors} protectores disponibles · {missions.streak.protectedDays} días protegidos</Text>
+          {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
+          <View style={S.row}>
+            <Text style={[S.body, S.flex]}>Protección automática</Text>
+            <Switch accessibilityLabel="Protección automática" disabled={loadingMissions} value={missions.streak.automatic}
+              onValueChange={enabled => { void refreshMissions(enabled); }} />
+          </View>
+        </> : <Text style={S.small}>Consultando racha…</Text>}
+        {missionsFailed && <Action label="Reintentar racha" secondary onPress={() => void refreshMissions()} />}
+      </View>}
       <View style={[S.panel, S.row]}>
         <View style={S.flex}>
           <Text style={S.strong}>Vibraciones</Text>

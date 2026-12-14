@@ -1,4 +1,5 @@
 import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
+import { useMissions } from '../context/MissionProvider';
 import { haptic } from '../utils/haptics';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -22,6 +23,7 @@ import QuizResultsScreen from './QuizResultsScreen';
 
 export default function QuizScreen({ route, navigation }: NativeStackScreenProps<VisualStackRoutes, 'Quiz'>) {
   const economy = useEconomy();
+  const { refresh: refreshMissions } = useMissions();
   const [booster, setBooster] = useState<number>();
   const request = route.params;
   const userId = useAuth().session?.user.id;
@@ -143,6 +145,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
         }
         setResult(completed);
         economy.retry();
+        if (userId) void refreshMissions();
       }
     });
   }

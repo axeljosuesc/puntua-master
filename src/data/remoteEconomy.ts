@@ -21,3 +21,6 @@ export async function restoreWallet(userId: string) {
 export const purchaseChest = (chest: ChestId, revision: number) =>
   walletCall('buy_learning_chest', { p_chest: chest, p_revision: revision });
 export const openChest = (id: string) => walletCall('open_learning_chest', { p_id: id });
+
+
+export const openMissionChest = (id: string) => walletCall('open_mission_chest', { p_id: id });

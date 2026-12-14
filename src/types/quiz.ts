@@ -1,3 +1,4 @@
+import type { EarnedMission } from '../data/missions';
 import type { RankName, SubjectId } from './puntuaVisual';
 
 export const quizModes = { general: 'Simulacro General', specialty: 'Especialidad', weakness: 'Mi punto débil' } as const;
@@ -32,8 +33,9 @@ export type QuizAttempt = {
   questions: QuizQuestion[];
   answers: Record<string, OptionId>;
 };
-export type QuizGrade = { progression?: QuizRewards; completedAt: string; durationSeconds: number; correctOptions: Record<string, OptionId> };
+export type QuizGrade = { missionRewards?: EarnedMission[]; progression?: QuizRewards; completedAt: string; durationSeconds: number; correctOptions: Record<string, OptionId> };
 export type CompletedQuiz = {
+  missionRewards?: EarnedMission[];
   generalRankChange?: { before: RankName; after: RankName };
   progression?: QuizRewards;
   id: string;

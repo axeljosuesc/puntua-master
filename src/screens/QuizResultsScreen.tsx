@@ -1,3 +1,5 @@
+import { missionRewardLabel } from '../data/missions';
+import { Action, S, VisualModal } from '../components/PuntuaVisualUI';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ContinueButton, layout } from '../components/DiagnosticUI';
@@ -9,6 +11,7 @@ import { prisma } from '../prisma';
 import { quizModes, type CompletedQuiz } from '../types/quiz';
 
 export default function QuizResultsScreen({ result, onExit }: { result: CompletedQuiz; onExit: () => void }) {
+  const [showMissions, setShowMissions] = useState(false);
   const [review, setReview] = useState(false);
   const grade = formatQuizGrade(result.correct, result.total);
   return (
@@ -54,6 +57,8 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
                 {before < 1000 && after >= 1000 ? ' · Dificultad media desbloqueada' : ''}
                 {before < 5000 && after >= 5000 ? ' · Dificultad difícil desbloqueada' : ''}</Text></View>)}
             </View>}
+            {!!result.missionRewards?.length && <Action label={`${result.missionRewards.length} ${result.missionRewards.length === 1 ? 'misión completada' : 'misiones completadas'}`}
+              onPress={() => setShowMissions(true)} />}
             <Text accessibilityRole="header" style={layout.label}>Rendimiento por componente</Text>
             {result.components.map(item => {
               const subject = components.find(component => component.id === item.component)!;
@@ -68,6 +73,13 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           </>
         )}
       </ScrollView>
+      <VisualModal title="Misiones completadas" visible={showMissions} onClose={() => setShowMissions(false)}>
+        <Text style={S.body}>Consulta Misiones para reclamar los premios pendientes.</Text>
+        {result.missionRewards?.map((mission, index) => <View key={index} style={S.panel}>
+          <Text style={S.strong}>{mission.title}</Text>
+          <Text style={S.body}>{missionRewardLabel(mission.reward)}</Text>
+        </View>)}
+      </VisualModal>
       <View style={styles.controls}>
         <ContinueButton label={review ? 'Volver al resultado' : 'Revisar respuestas'} onPress={() => setReview(!review)} secondary />
         <ContinueButton label="Volver al Libro" onPress={onExit} />

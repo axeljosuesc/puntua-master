@@ -84,7 +84,7 @@ export function parseGrade(value: unknown, attempt: QuizAttempt): QuizGrade {
     if (!isOptionId(answer)) throw new Error('El servidor devolvió una calificación incompleta.');
     correctOptions[question.id] = answer;
   }
-  return { ...(isRecord(value.progression) && { progression: value.progression as QuizGrade['progression'] }), completedAt: value.completedAt, durationSeconds: value.durationSeconds, correctOptions };
+  return { ...(Array.isArray(value.missionRewards) && { missionRewards: value.missionRewards }), ...(isRecord(value.progression) && { progression: value.progression as QuizGrade['progression'] }), completedAt: value.completedAt, durationSeconds: value.durationSeconds, correctOptions };
 }
 
 const percentage = (correct: number, total: number) => Math.round(correct / total * 100);

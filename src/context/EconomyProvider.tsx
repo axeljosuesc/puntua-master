@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readGuestId } from '../data/diagnostic';
 import { createEconomyRepository, type Economy, type EconomyIdentity } from '../data/economyRepository';
-import { openChest, purchaseChest, restoreWallet } from '../data/remoteEconomy';
+import { openChest, openMissionChest, purchaseChest, restoreWallet } from '../data/remoteEconomy';
 import type { ChestId } from '../data/shopCatalog';
 
 const repository = createEconomyRepository(AsyncStorage);
@@ -10,7 +10,9 @@ const Context = createContext<{
   state: Economy | null;
   failed: boolean;
   retry: () => void;
+  applyWallet: (next: Economy) => void;
   buy: (chest: ChestId) => Promise<Economy>;
+  openReward: (id: string) => Promise<Economy>;
   finish: (id: string) => Promise<Economy>;
 } | null>(null);
 
@@ -40,17 +42,20 @@ export function EconomyProvider({ userId, children }: { userId?: string; childre
     return () => { active = false; unsubscribe?.(); };
   }, [userId, attempt]);
 
+  const applyWallet = (next: Economy) => setState(current => current && current.revision > next.revision ? current : next);
+
   async function sync(request: Promise<Economy>) {
     const next = await request;
-    setState(current => current && current.revision > next.revision ? current : next);
+    applyWallet(next);
     return next;
   }
 
   return (
     <Context.Provider value={{
-      state, failed,
+      state, failed, applyWallet,
       retry: () => { setFailed(false); setAttempt(value => value + 1); },
       buy: chest => userId && state ? sync(purchaseChest(chest, state.revision)) : identity ? repository.buy(identity, chest) : Promise.reject(new Error('Saldo no disponible')),
+      openReward: id => userId ? sync(openMissionChest(id)) : Promise.reject(new Error('Se requiere una cuenta')),
       finish: id => userId ? sync(openChest(id)) : identity ? repository.finish(identity, id) : Promise.reject(new Error('Saldo no disponible')),
     }}>
       {children}
