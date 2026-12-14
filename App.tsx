@@ -1,6 +1,7 @@
+import { themedStyles, ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { haptic } from './src/utils/haptics';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
@@ -15,7 +16,7 @@ import {
   View,
 } from 'react-native';
 
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   NativeStackScreenProps,
@@ -34,7 +35,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { ContinueButton } from './src/components/DiagnosticUI';
 import { PrismaMark } from './src/components/PrismaArtwork';
-import { fontAssets, fonts, prisma, radius, shadow, size, space, ui } from './src/prisma';
+import { createUI, fontAssets, fonts, radius, shadow, size, space, useUI } from './src/prisma';
 
 import { loadDiagnostic } from './src/data/diagnostic';
 import { diagnosticDestination } from './src/data/diagnosticStatus';
@@ -105,6 +106,8 @@ function Layout({
   subtitle?: string;
   compact?: boolean;
 }) {
+  const styles = useStyles();
+  const ui = useUI();
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={ui.page}>
       <KeyboardAvoidingView
@@ -142,6 +145,8 @@ function Field(props: {
   password?: boolean;
   email?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -149,7 +154,7 @@ function Field(props: {
       <TextInput
         style={styles.input}
         placeholder={props.label}
-        placeholderTextColor={prisma.muted}
+        placeholderTextColor={colors.textMuted}
         value={props.value}
         onChangeText={props.setValue}
         secureTextEntry={props.password}
@@ -179,6 +184,7 @@ function Action({
   busy?: boolean;
   secondary?: boolean;
 }) {
+  const styles = useStyles();
   const locked = useRef(false);
   async function press() {
     if (locked.current || busy) return;
@@ -199,6 +205,7 @@ function LinkText({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <TouchableOpacity
       onPress={() => { void haptic(); onPress(); }}
@@ -394,6 +401,7 @@ function Register({
 // --------------------------------------------------
 
 function OtpScreen({ purpose, address = '' }: { purpose: Purpose; address?: string }) {
+  const styles = useStyles();
   const {setRecovery,setChecking,setReady,setGuest} = useAuth();
   const [email,setEmail] = useState(address);
   const [token,setToken] = useState('');
@@ -535,6 +543,7 @@ function Home({ session, openDiagnostic, openVisual, exitGuest }: {
   openVisual: (section: keyof VisualRoutes) => void;
   exitGuest?: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Layout
       compact
@@ -568,6 +577,8 @@ function Home({ session, openDiagnostic, openVisual, exitGuest }: {
 // --------------------------------------------------
 
 function AcademicEntry({userId,navigation}:{userId:string;navigation:NativeStackScreenProps<UserRoutes,'Entry'>['navigation']}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [retry,setRetry]=useState(0);
   const [failed,setFailed]=useState(false);
   const {setGuest}=useAuth();
@@ -584,10 +595,11 @@ function AcademicEntry({userId,navigation}:{userId:string;navigation:NativeStack
     <Text style={styles.note}>No se pudo consultar tu progreso.</Text>
     <Action label="Reintentar" onPress={()=>{setFailed(false); setRetry(n=>n+1);}}/>
     <Action label="Acceder al modo invitado" secondary onPress={()=>setGuest(true)}/>
-  </> : <ActivityIndicator/>}</Layout>;
+  </> : <ActivityIndicator color={colors.primary} />}</Layout>;
 }
 
 function GuestEntry({ navigation }: NativeStackScreenProps<GuestRoutes, 'GuestEntry'>) {
+  const { colors } = useTheme();
   useEffect(() => {
     let active = true;
     void loadDiagnostic().then(record => {
@@ -597,11 +609,24 @@ function GuestEntry({ navigation }: NativeStackScreenProps<GuestRoutes, 'GuestEn
     }).catch(() => { if (active) navigation.replace('Diagnostic'); });
     return () => { active = false; };
   }, [navigation]);
-  return <Layout title="Progreso diagnóstico"><ActivityIndicator /></Layout>;
+  return <Layout title="Progreso diagnóstico"><ActivityIndicator color={colors.primary} /></Layout>;
 }
 
-export default function App(){return <AuthProvider><Root/></AuthProvider>;}
+export default function App(){return <ThemeProvider><AuthProvider><Root/></AuthProvider></ThemeProvider>;}
 function Root() {
+  const styles = useStyles();
+  const { colors, mode } = useTheme();
+  const navigationTheme = useMemo(() => ({
+    ...(mode === 'dark' ? DarkTheme : DefaultTheme),
+    colors: { primary: colors.primary, background: colors.background, card: colors.navigationBackground,
+      text: colors.textPrimary, border: colors.border, notification: colors.reward },
+  }), [colors, mode]);
+  const navOptions = useMemo(() => ({
+    headerStyle: { backgroundColor: colors.navigationBackground },
+    headerTintColor: colors.textPrimary,
+    headerTitleStyle: { fontFamily: fonts.strong, fontSize: size.body },
+    contentStyle: { backgroundColor: colors.background },
+  }), [colors]);
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const {session,recovery,setRecovery,setGuest}=useAuth();
   const [onboardingCompleted, setOnboardingCompleted] =
@@ -664,9 +689,9 @@ function Root() {
   if (onboardingCompleted === null || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
-        <StatusBar style="light" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <PrismaMark compact />
-        <ActivityIndicator accessibilityLabel="Cargando PUNTUA" color={prisma.lime} />
+        <ActivityIndicator accessibilityLabel="Cargando PUNTUA" color={colors.primary} />
       </View>
     );
   }
@@ -675,7 +700,7 @@ function Root() {
   if (!onboardingCompleted) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <OnboardingScreen onComplete={completeOnboarding} />
       </SafeAreaProvider>
     );
@@ -684,7 +709,7 @@ function Root() {
   // Navegación principal.
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <NavigationContainer theme={navigationTheme}
         key={
           recovery
@@ -779,41 +804,24 @@ function Root() {
 // CONFIGURACIÓN DE NAVEGACIÓN
 // --------------------------------------------------
 
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: prisma.accentInk,
-    background: prisma.crystal,
-    card: prisma.crystal,
-    text: prisma.obsidian,
-    border: prisma.lavender,
-    notification: prisma.violet,
-  },
-};
-
-const navOptions = {
-  headerStyle: { backgroundColor: prisma.crystal },
-  headerTintColor: prisma.obsidian,
-  headerTitleStyle: { fontFamily: fonts.strong, fontSize: size.body },
-  contentStyle: { backgroundColor: prisma.crystal },
-};
-
-const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: prisma.artwork, justifyContent: 'center', alignItems: 'center', gap: space.lg },
-  content: {
-    width: '100%', maxWidth: 550, alignSelf: 'center', flexGrow: 1, justifyContent: 'center',
-    paddingHorizontal: space.lg, paddingVertical: space.xxl, gap: space.lg,
-  },
-  card: { ...ui.card, ...shadow, padding: space.xl, borderRadius: radius.xl },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
-  title: { ...ui.title, flexShrink: 1 },
-  subtitle: { ...ui.body, color: prisma.muted, marginBottom: space.xl },
-  field: { marginBottom: space.lg },
-  label: { ...ui.caption, color: prisma.obsidian, marginBottom: space.xs },
-  input: ui.input,
-  action: { marginTop: space.sm },
-  link: { ...ui.label, color: prisma.accentInk, textAlign: 'center', paddingVertical: space.md, marginTop: space.xs },
-  paragraph: { ...ui.body, marginBottom: space.md },
-  note: { ...ui.caption, marginTop: space.lg },
+const useStyles = themedStyles(colors => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    loading: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center', gap: space.lg },
+    content: {
+      width: '100%', maxWidth: 550, alignSelf: 'center', flexGrow: 1, justifyContent: 'center',
+      paddingHorizontal: space.lg, paddingVertical: space.xxl, gap: space.lg,
+    },
+    card: { ...ui.card, ...shadow, padding: space.xl, borderRadius: radius.xl },
+    sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+    title: { ...ui.title, flexShrink: 1 },
+    subtitle: { ...ui.body, color: colors.textMuted, marginBottom: space.xl },
+    field: { marginBottom: space.lg },
+    label: { ...ui.caption, color: colors.textPrimary, marginBottom: space.xs },
+    input: ui.input,
+    action: { marginTop: space.sm },
+    link: { ...ui.label, color: colors.accentText, textAlign: 'center', paddingVertical: space.md, marginTop: space.xs },
+    paragraph: { ...ui.body, marginBottom: space.md },
+    note: { ...ui.caption, marginTop: space.lg },
+  });
 });
