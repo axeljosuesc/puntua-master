@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/puntuaisotipo.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -17,7 +17,12 @@
     },
     "plugins": [
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      ["expo-image-picker", {
+        "photosPermission": "Elige una imagen para tu foto de perfil en Puntúa.",
+        "cameraPermission": "Usa la cámara para tomar tu foto de perfil en Puntúa.",
+        "microphonePermission": false
+      }]
     ]
   }
 }
