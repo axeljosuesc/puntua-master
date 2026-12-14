@@ -10,6 +10,8 @@ export const tabArtwork: Record<keyof VisualRoutes, ImageSourcePropType> = {
   Perfil: require('../../assets/ÍCONOS NAV/Icon_Perfil.png'),
 };
 
+export const settingsArtwork: ImageSourcePropType = require('../../assets/ÍCONOS NAV/Icon_Ajustes.png');
+
 export const indicators = {
   sucre: require('../../assets/Moneda y Racha/Sucre.png'),
   streak: require('../../assets/Moneda y Racha/Racha.png'),

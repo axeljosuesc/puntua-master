@@ -1,3 +1,4 @@
+import { SessionExitContext } from '../components/AppearanceSelector';
 import { useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -53,11 +54,10 @@ const Sections = createNavigatorFactory(SectionsNavigator)();
 type State = { status: 'loading' | 'select' } | { status: 'error'; title: string; message: string }
   | { status: 'ready'; selection: AreaSelection; initial: keyof VisualRoutes };
 
-export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccount }: {
+export default function PuntuaVisualNavigator({ initial, userId, onExit }: {
   initial: keyof VisualRoutes;
   userId?: string;
   onExit: () => void;
-  onAccount: () => void;
 }) {
   const S = useVisualStyles();
   const { colors, mode } = useTheme();
@@ -112,19 +112,21 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
   return (
     <EconomyProvider key={userId ?? 'guest'} userId={userId}>
       <MissionProvider userId={userId}>
+      <SessionExitContext.Provider value={onExit}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="Secciones">{() =>
           <Sections.Navigator initialRouteName={state.initial}>
             <Sections.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Sections.Screen>
             <Sections.Screen name="Misiones" component={MisionesScreen} />
             <Sections.Screen name="Tienda" component={TiendaScreen} />
-            <Sections.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} onAccount={onAccount} />}</Sections.Screen>
+            <Sections.Screen name="Perfil">{() => <PerfilScreen selection={state.selection} />}</Sections.Screen>
           </Sections.Navigator>
         }</Stack.Screen>
         <Stack.Screen name="AperturaCofre" component={AperturaCofreScreen} />
         <Stack.Screen name="Quiz" component={QuizScreen}
           options={{ gestureEnabled: false }} />
       </Stack.Navigator>
+      </SessionExitContext.Provider>
       </MissionProvider>
     </EconomyProvider>
   );

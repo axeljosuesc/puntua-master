@@ -763,9 +763,8 @@ function Root() {
             </UserStack.Screen>
 
             <UserStack.Screen name="HubVisual" options={{ headerShown: false }}>
-              {({ route, navigation }) => <PuntuaVisualNavigator key={session.user.id}
+              {({ route }) => <PuntuaVisualNavigator key={session.user.id}
                 userId={session.user.id} initial={route.params.initial}
-                onAccount={() => navigation.navigate('Home')}
                 onExit={() => { void closeSession().then(({ error }) => { if (error) showError(error); }).catch(showError); }} />}
             </UserStack.Screen>
           </UserStack.Navigator>
@@ -806,7 +805,6 @@ function Root() {
             </GuestStack.Screen>
             <GuestStack.Screen name="HubVisual" options={{ headerShown: false }}>
               {({ route, navigation }) => <PuntuaVisualNavigator initial={route.params.initial}
-                onAccount={() => navigation.navigate('Home')}
                 onExit={() => { setGuest(false); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }} />}
             </GuestStack.Screen>
           </GuestStack.Navigator>

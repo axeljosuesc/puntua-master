@@ -1,10 +1,13 @@
+import { useAuth } from '../auth/AuthProvider';
+import { SessionExitContext, SettingsOptions } from './AppearanceSelector';
+import { logo } from './PrismaArtwork';
 import { missionRewardLabel, type MissionReward } from '../data/missions';
-import { chestArtwork, indicators, tabArtwork } from './GameArtwork';
+import { chestArtwork, indicators, settingsArtwork, tabArtwork } from './GameArtwork';
 import { useMissions } from '../context/MissionProvider';
 import type { ThemeColors } from '../theme/colors';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -91,21 +94,50 @@ export function PuntuaHeader({ title }: { title?: string }) {
   const { colors } = useTheme();
   const { state, failed } = useEconomy();
   const { state: missions } = useMissions();
+  const { session } = useAuth();
+  const exit = useContext(SessionExitContext);
+  const [settings, setSettings] = useState<'menu' | 'exit'>();
+  const { width, fontScale } = useWindowDimensions();
   const balance = state ? formatSucres(state.balance) : '—';
   const days = missions?.streak.current;
+  const compact = width / fontScale < 370 || balance.length + String(days ?? '—').length > 8;
+  const size = compact ? 28 : 32;
+  const number = { fontFamily: fonts.heading, fontSize: compact ? 18 : 20, lineHeight: 26 };
+  const close = () => setSettings(undefined);
+  const confirming = settings === 'exit';
   return (
-    <View style={[S.row, { paddingHorizontal: 12, paddingVertical: 4, flexWrap: 'wrap' }]}>
+    <View style={[S.row, { paddingLeft: compact ? 8 : 12, paddingRight: 6, paddingVertical: 3, gap: compact ? 5 : 10, flexWrap: 'wrap' }]}>
+      <Image source={logo} resizeMode="contain" accessible accessibilityLabel={title ? 'Puntúa, ' + title : 'Puntúa'}
+        style={{ flexBasis: 58, flexGrow: 1, maxWidth: 108, height: 36, marginRight: 'auto', borderRadius: 6 }} />
       <View accessible accessibilityLabel={state ? `${balance} sucres` : failed ? 'Saldo no disponible' : 'Cargando saldo'}
         style={[S.row, { gap: 4 }]}>
-        <SucreIcon />
-        <Text style={[S.strong, { color: colors.reward }]}>{balance}</Text>
+        <Image source={indicators.sucre} resizeMode="contain" accessible={false} style={{ width: size, height: size }} />
+        <Text style={[number, { color: colors.reward }]}>{balance}</Text>
       </View>
       <View accessible accessibilityLabel={days == null ? 'Racha no disponible' : `Racha de ${days} días`}
         style={[S.row, { gap: 4 }]}>
-        <Image source={indicators.streak} resizeMode="contain" style={{ width: 20, height: 20 }} />
-        <Text style={[S.strong, { color: colors.streak }]}>{days ?? '—'}</Text>
+        <Image source={indicators.streak} resizeMode="contain" accessible={false} style={{ width: size, height: size }} />
+        <Text style={[number, { color: colors.streak }]}>{days ?? '—'}</Text>
       </View>
-      {title && <Text accessibilityRole="header" style={[S.heading, { marginLeft: 'auto', flexShrink: 1 }]}>{title}</Text>}
+      <Pressable accessibilityRole="button" accessibilityLabel="Configuración"
+        onPress={() => { void haptic(); setSettings('menu'); }}
+        style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
+          borderRadius: 22, backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' })}>
+        {/* El engranaje ocupa aproximadamente un tercio del ancho del PNG. */}
+        <Image source={settingsArtwork} resizeMode="contain" accessible={false} pointerEvents="none"
+          style={{ width: size * 3, height: size * 2 }} />
+      </Pressable>
+      {settings && exit && <VisualModal visible sheet
+        title={confirming ? (session ? '¿Cerrar sesión?' : '¿Salir del modo invitado?') : 'Configuración'}
+        onClose={confirming ? () => setSettings('menu') : close}
+        actions={confirming ? <View style={S.row}>
+          <Action secondary expand label="Cancelar" onPress={() => setSettings('menu')} />
+          <Action expand label={session ? 'Cerrar sesión' : 'Salir'} onPress={() => { close(); exit(); }} />
+        </View> : undefined}>
+        {confirming ? <Text style={S.body}>Volverás a la pantalla de acceso.</Text>
+          : <SettingsOptions email={session ? session.user.email || 'Cuenta de estudiante' : undefined}
+              onConfirmExit={() => setSettings('exit')} />}
+      </VisualModal>}
     </View>
   );
 }
@@ -155,8 +187,8 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
   );
 }
 
-export function VisualModal({ title, visible, onClose, children, actions }: {
-  title: string; visible: boolean; onClose: () => void; children: ReactNode; actions?: ReactNode;
+export function VisualModal({ sheet, title, visible, onClose, children, actions }: {
+  sheet?: boolean; title: string; visible: boolean; onClose: () => void; children: ReactNode; actions?: ReactNode;
 }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
@@ -164,8 +196,9 @@ export function VisualModal({ title, visible, onClose, children, actions }: {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: colors.overlay }}>
-        <View accessibilityViewIsModal style={[S.panel, { width: '100%', maxWidth: 440, padding: 14, backgroundColor: colors.surfaceElevated,
+      <SafeAreaView style={{ flex: 1, justifyContent: sheet ? 'flex-end' : 'center', alignItems: 'center', padding: 16, backgroundColor: colors.overlay }}>
+        {sheet && <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />}
+        <View accessibilityViewIsModal style={[S.panel, { width: '100%', maxWidth: 440, padding: 14, borderRadius: sheet ? 20 : 10, backgroundColor: colors.surfaceElevated,
           maxHeight: Math.max(100, height - insets.top - insets.bottom - 32), gap: 10 }]}>
           <Text accessibilityRole="header" style={S.title}>{title}</Text>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>{children}</ScrollView>

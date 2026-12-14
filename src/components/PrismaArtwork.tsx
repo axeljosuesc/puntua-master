@@ -4,7 +4,7 @@ import { themedStyles } from '../theme/ThemeProvider';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { radius } from '../prisma';
 
-const logo: ImageSourcePropType = require('../../assets/puntualogo.png');
+export const logo: ImageSourcePropType = require('../../assets/puntualogo.png');
 const symbol: ImageSourcePropType = require('../../assets/puntuaisotipo.png');
 
 export const nebou = {

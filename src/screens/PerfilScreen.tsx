@@ -1,8 +1,7 @@
-import { AppearanceSelector } from '../components/AppearanceSelector';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
-import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Image, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
@@ -15,16 +14,13 @@ import type { AreaSelection } from '../data/knowledgeAreaRepository';
 import { Action, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import type { Account, ProfileView } from '../types/puntuaVisual';
 
-function ProfileContent({ account, selection, onAccount }: {
-  account?: Account; selection: AreaSelection; onAccount: () => void;
+function ProfileContent({ account, selection }: {
+  account?: Account; selection: AreaSelection;
 }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
   const { state: missions, busy: loadingMissions, failed: missionsFailed, refresh: refreshMissions } = useMissions();
-  const [vibrations, setVibrations] = useState<boolean>();
-  const [vibrationError, setVibrationError] = useState(false);
-  useEffect(() => { void getHapticsEnabled().then(setVibrations); }, []);
   const [progress, setProgress] = useState<LearningProgress>();
   const [loading, setLoading] = useState(true);
   const [showRanks, setShowRanks] = useState(false);
@@ -56,19 +52,13 @@ function ProfileContent({ account, selection, onAccount }: {
   return (
     <VisualPage title="Perfil">
       <View style={[S.panel, S.row]}>
-        <View style={[S.button, { borderRadius: 24 }]}><Text style={S.buttonText}>{initials}</Text></View>
-        <View style={S.flex}>
-          
-          <Text style={S.strong}> {profile.name}</Text>
-         
-          {!profile.guest && <Text style={S.small}>Correo: {profile.email?? 'Correo no disponible'}</Text>}
-          
-          
+        <ProfileAvatar key={id} userId={id} initials={initials} />
+        <View style={[S.flex, { gap: 3 }]}>
+          <Text style={S.title}>{profile.name}</Text>
+          {!profile.guest && <Text style={S.small}>{profile.email ?? 'Correo no disponible'}</Text>}
           <View style={S.row}>
-            <Text style={[S.small ]}>Área de conocimiento:</Text>
-            <View style={{ width: 8, height: 8, backgroundColor: subject.color }} />
-            <Text style={[S.small, S.flex]}>{subject.title}{selection.source === 'cache' ? '  Copia local' : ''}</Text>
-            
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: subject.color }} />
+            <Text style={[S.small, S.flex]}>Área de conocimiento: {subject.title}{selection.source === 'cache' ? ' · Copia local' : ''}</Text>
           </View>
           <Text style={S.small}>{date}</Text>
           <Text style={S.small}>XP TOTAL: {xp} </Text>
@@ -128,21 +118,6 @@ function ProfileContent({ account, selection, onAccount }: {
         </> : <Text style={S.small}>Consultando racha…</Text>}
         {missionsFailed && <Action label="Reintentar racha" secondary onPress={() => void refreshMissions()} />}
       </View>}
-      <View style={[S.panel, S.row]}>
-        <View style={S.flex}>
-          <Text style={S.strong}>Vibraciones</Text>
-          {vibrations !== undefined && <Text style={S.small}>{vibrations ? 'Activadas' : 'Desactivadas'}</Text>}
-          {vibrationError && <Text accessibilityRole="alert" style={S.small}>No se pudo guardar la preferencia.</Text>}
-        </View>
-        <Switch trackColor={{ false: colors.controlBorder, true: colors.primary }} accessibilityLabel="Vibraciones" disabled={vibrations === undefined} value={vibrations ?? true}
-          onValueChange={enabled => {
-            setVibrations(enabled);
-            setVibrationError(false);
-            void setHapticsEnabled(enabled).catch(() => setVibrationError(true));
-          }} />
-      </View>
-      <AppearanceSelector />
-      <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
 
         {xpRanks.map(({ name, minimum }) => {
@@ -169,8 +144,8 @@ function ProfileContent({ account, selection, onAccount }: {
   );
 }
 
-export default function PerfilScreen({ selection, onAccount }: {
-  selection: AreaSelection; onAccount: () => void;
+export default function PerfilScreen({ selection }: {
+  selection: AreaSelection;
 }) {
   const { session } = useAuth();
   const user = session?.user;
@@ -178,5 +153,5 @@ export default function PerfilScreen({ selection, onAccount }: {
     id: user.id, email: user.email, createdAt: user.created_at,
     name: typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : undefined,
   } : undefined;
-  return <ProfileContent key={account?.id ?? 'guest'} account={account} selection={selection} onAccount={onAccount} />;
+  return <ProfileContent key={account?.id ?? 'guest'} account={account} selection={selection} />;
 }

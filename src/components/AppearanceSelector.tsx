@@ -1,30 +1,78 @@
-import { Text, View } from 'react-native';
-import { Action, useVisualStyles } from './PuntuaVisualUI';
-import type { ThemeMode } from '../theme/colors';
+import { createContext, useEffect, useState } from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
+import { fonts } from '../prisma';
 import { useTheme } from '../theme/ThemeProvider';
+import { getHapticsEnabled, haptic, setHapticsEnabled } from '../utils/haptics';
+
+export const SessionExitContext = createContext<(() => void) | null>(null);
 
 const choices = [
-  { mode: 'light', icon: '☀', label: 'Modo claro' },
-  { mode: 'dark', icon: '☾', label: 'Modo oscuro' },
-] as const satisfies readonly { mode: ThemeMode; icon: string; label: string }[];
+  ['light', '☀︎', 'Modo claro'],
+  ['dark', '☾', 'Modo oscuro'],
+  ['system', '▯', 'Predeterminado del sistema'],
+] as const;
 
-export function AppearanceSelector() {
-  const { mode, setMode, saveFailed, colors } = useTheme();
-  const S = useVisualStyles();
+export function SettingsOptions({ email, onConfirmExit }: { email?: string; onConfirmExit: () => void }) {
+  const { selectedMode, setMode, saveFailed, colors } = useTheme();
+  const [enabled, setEnabled] = useState<boolean>();
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { void getHapticsEnabled().then(setEnabled); }, []);
 
+  async function change(enabled: boolean) {
+    setSaving(true);
+    setEnabled(enabled);
+    setFailed(false);
+    try {
+      await setHapticsEnabled(enabled);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const label = { color: colors.textPrimary, fontFamily: fonts.strong, fontSize: 14 };
+  const icon = { color: colors.accentText, width: 30, fontSize: 23, textAlign: 'center' as const };
+  const section = { ...label, color: colors.accentText, paddingTop: 12, borderTopWidth: 1, borderColor: colors.border };
   return (
-    <View style={S.panel}>
-      <Text accessibilityRole="header" style={S.strong}>Apariencia</Text>
-      <View style={[S.row, { flexWrap: 'wrap' }]}>
-        {choices.map(choice => (
-          <Action key={choice.mode} label={choice.icon + ' ' + choice.label}
-            accessibilityLabel={choice.label} selected={mode === choice.mode} expand
-            onPress={() => setMode(choice.mode)} />
-        ))}
+    <>
+      <Text accessibilityRole="header" style={[label, { color: colors.accentText }]}>Preferencias</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+        <Text style={icon} accessible={false}>≋</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={label}>Vibraciones</Text>
+          <Text style={{ color: colors.textSecondary }}>{enabled == null ? '…' : enabled ? 'Activadas' : 'Desactivadas'}</Text>
+        </View>
+        <Switch accessibilityLabel="Vibraciones" disabled={enabled == null || saving} value={enabled ?? false}
+          trackColor={{ false: colors.controlBorder, true: colors.primary }} onValueChange={change} />
       </View>
-      {saveFailed && <Text accessibilityRole="alert" style={[S.small, { color: colors.error }]}>
-        No se pudo guardar la apariencia. Selecciona el modo para reintentar.
-      </Text>}
-    </View>
+      {failed && <Text accessibilityRole="alert" style={{ color: colors.error }}>No se pudo guardar la vibración para el próximo inicio.</Text>}
+      <Text accessibilityRole="header" style={label}>Apariencia</Text>
+      {choices.map(([value, symbol, title]) => {
+        const selected = selectedMode === value;
+        return (
+          <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+            accessibilityLabel={title} onPress={() => { void haptic(); setMode(value); }}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, minHeight: 48,
+              backgroundColor: selected || pressed ? colors.surfaceSecondary : colors.surfaceElevated,
+              borderRadius: 12, borderWidth: 1, borderColor: selected ? colors.focus : colors.border })}>
+            <Text style={icon}>{symbol}</Text>
+            <Text style={[label, { flex: 1 }]}>{title}</Text>
+            {selected && <Text style={icon}>✓</Text>}
+          </Pressable>
+        );
+      })}
+      {saveFailed && <Text accessibilityRole="alert" style={{ color: colors.error }}>No se pudo guardar la apariencia. Vuelve a seleccionarla.</Text>}
+      <Text accessibilityRole="header" style={section}>Cuenta</Text>
+      <Text selectable style={{ fontFamily: fonts.body, color: colors.textSecondary }}>{email ?? 'Modo invitado'}</Text>
+      <Text accessibilityRole="header" style={section}>Sesión</Text>
+      <Pressable accessibilityRole="button" onPress={onConfirmExit}
+        style={({ pressed }) => ({ minHeight: 48, borderRadius: 12, paddingHorizontal: 12, gap: 10,
+          flexDirection: 'row', alignItems: 'center', backgroundColor: pressed ? colors.surfaceSecondary : colors.surfaceElevated })}>
+        <Text accessible={false} style={icon}>↪</Text>
+        <Text style={[label, { flex: 1 }]}>{email ? 'Cerrar sesión' : 'Volver al acceso'}</Text>
+      </Pressable>
+    </>
   );
 }
