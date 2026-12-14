@@ -5,7 +5,7 @@ import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Action, Progress, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
-import { shopArtwork } from '../components/ShopArtwork';
+import { chestArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { emptyInventory, type Opening } from '../data/economyRepository';
 import { chests, itemIds, items } from '../data/shopCatalog';
@@ -67,7 +67,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
       <VisualPage title="Cofres" centered showTabs={false}>
         <Text accessibilityRole="header" style={[S.title, styles.title]}>¡COFRE ABIERTO!</Text>
         <Text style={[S.body, styles.center]}>Has obtenido {count} nuevos ítems.</Text>
-        <Image source={shopArtwork.open} resizeMode="contain" accessible={false}
+        <Image source={chestArtwork[opening.chest].open} resizeMode="contain" accessible={false}
           style={{ width: '100%', height: Math.min(artHeight, 112) }} />
         <Animated.View style={{ opacity, gap: 5 }}>
           {itemIds.filter(id => totals[id] > 0).map(id => (
@@ -90,7 +90,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
       <Text accessibilityRole="header" style={[S.title, styles.title]}>{product.title.toUpperCase()}</Text>
       <Text accessibilityLiveRegion="polite" style={[S.body, styles.center]}>Recompensa {index + 1} de {count}</Text>
       <Progress value={100 * (index + 1) / count} color={product.color} />
-      <Image source={shopArtwork.open} resizeMode="contain" accessibilityLabel="Cofre abierto" accessible
+      <Image source={chestArtwork[opening.chest].open} resizeMode="contain" accessibilityLabel="Cofre abierto" accessible
         style={{ width: '100%', height: artHeight }} />
       <Animated.View style={[S.panel, { opacity, alignItems: 'center' }]}>
         <ItemBadge item={opening.rewards[index]} />

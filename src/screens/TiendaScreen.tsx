@@ -7,8 +7,8 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Action, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
-import { shopArtwork } from '../components/ShopArtwork';
+import { Action, SucreIcon, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
+import { chestArtwork, shopArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { EconomyError } from '../data/economyRepository';
 import { chestIds, chests, formatSucres, itemIds, items, weightTotal, type ChestId, type ItemId } from '../data/shopCatalog';
@@ -28,7 +28,9 @@ function ChestOdds() {
           return (
             <View key={id} style={styles.chestColumn}>
               <Text style={[S.strong, styles.center]}>{chest.label}</Text>
-              <Text style={[S.small, styles.center]}>{chest.price} Sucres</Text>
+              <View style={[S.row, { justifyContent: 'center', gap: 2, flexWrap: 'wrap' }]}>
+                <SucreIcon /><Text style={S.small}>{formatSucres(chest.price)}</Text>
+              </View>
               <Text style={[S.small, styles.center]}>{chest.count} ítems</Text>
             </View>
           );
@@ -147,9 +149,8 @@ export default function TiendaScreen() {
               <View key={id} style={[S.panel, styles.chestCard, { borderTopColor: product.color },
                 reflow && styles.fullCard]}>
                 <Text style={[S.strong, styles.cardTitle, { color: product.color }]}>{product.title}</Text>
-                <Image source={shopArtwork.closed} resizeMode="contain" accessible={false} style={styles.chestImage} />
-                <Text style={[S.small, styles.center]}></Text>
-                <Action label={`Ⓢ ${product.price}`} accessibilityLabel={`Comprar ${product.title} por ${product.price} `}
+                <Image source={chestArtwork[id].closed} resizeMode="contain" accessible={false} style={styles.chestImage} />
+                <Action coin label={formatSucres(product.price)} accessibilityLabel={`Comprar ${product.title} por ${product.price} Sucres`}
                   disabled={!state || busy} onPress={() => openPurchase(id)} />
               </View>
 
@@ -164,6 +165,7 @@ export default function TiendaScreen() {
         {chestIds.map(id => {
           const entries = missions.chests.filter(entry => entry.chest === id);
           return entries.length > 0 && <View key={id} style={[S.panel, S.row]}>
+            <Image source={chestArtwork[id].closed} resizeMode="contain" style={{ width: 38, height: 44 }} />
             <Text style={[S.body, S.flex]}>{chests[id].title} · {entries.length}</Text>
             <Action label="Abrir" disabled={busy || !state || !!state.pending}
               onPress={() => void startReward(entries[0].id)} />
@@ -203,11 +205,11 @@ export default function TiendaScreen() {
             <Action label={busy ? 'GUARDANDO…' : 'COMPRAR'} expand
               disabled={busy} tactile={false} onPress={() => void confirm()} />
           </View>}>
-          <Image source={shopArtwork.closed} resizeMode="contain" accessible={false}
+          <Image source={chestArtwork[quote.id].closed} resizeMode="contain" accessible={false}
             style={{ width: '100%', height: 90 }} />
           <Text style={S.body}>Recompensas: {chest.count} ítems</Text>
           
-          <Text style={S.body}>Precio: {chest.price} Sucres</Text>
+          <View style={S.row}><SucreIcon /><Text style={S.body}>Precio: {formatSucres(chest.price)} Sucres</Text></View>
    
           {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
         </VisualModal>
@@ -226,7 +228,7 @@ const useStyles = themedStyles(colors => StyleSheet.create({
   wideCell: { flexBasis: '30%' },
   chestCard: { flex: 1, minWidth: 0, padding: 5, borderTopWidth: 2 },
   cardTitle: { flexGrow: 1, textAlign: 'center' },
-  chestImage: { width: '100%', height: 55 },
+  chestImage: { width: '100%', height: 76 },
   inventoryCell: { flex: 1, minWidth: 0, minHeight: 54, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 2, paddingVertical: 5, gap: 2 },
   tableRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 6, borderBottomWidth: 1, borderColor: colors.border },
