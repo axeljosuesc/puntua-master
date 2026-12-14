@@ -24,10 +24,10 @@ export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prio
     <>
       <View style={styles.intro}>
         <View style={styles.introTitle}>
-          <Text accessibilityRole="header" style={[layout.title, styles.flex]}>¿Cuáles son tus principales dificultades?</Text>
+          <Text accessibilityRole="header" style={[layout.title, styles.flex]}>¿Cuáles son tus dificultades?</Text>
           <Nebou pose="introduction" diameter={88} />
         </View>
-        <Text style={layout.body}>Selecciona las materias o los temas que consideras que necesitas reforzar. Esto nos ayudará a personalizar tu preparación.</Text>
+        <Text style={layout.body}>Esto nos ayudará a personalizar tu preparación.</Text>
       </View>
       {components.map(({ id, icon, color, label, topics }) => {
         const selected = prior[id] ?? [];

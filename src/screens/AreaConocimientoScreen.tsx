@@ -35,7 +35,9 @@ export default function AreaConocimientoScreen({ onSave, onExit }: {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={[S.content, { padding: 16, gap: 12 }]}>
         <Text accessibilityRole="header" style={S.title}>¿A qué Área de Conocimiento postulas?</Text>
-        <Text style={S.body}>Selecciona el área en la que deseas enfocar tu preparación universitaria.</Text>
+        <Text style={S.body}>El peso de cada materia varia según la carrera.</Text>
+        <Text style={S.body}>Por ejemplo, Ciencias naturales pesa más en Medicina.</Text>
+        <Text style={S.body}>Selecciona a lo que quieres enfocarte.</Text>
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {knowledgeAreaIds.map(id => {
             const { title, color } = knowledgeAreas[id];

@@ -29,48 +29,38 @@ type Page = {
 const pages: Page[] = [
   {
     pose: 'greeting',
-    title: '¡BIENVENIDO A PUNTUA!',
+    title: 'HOLA, SOY NEBOU',
     description:
-      '¡Hola! Soy Nebou y te acompañaré en tu camino hacia la universidad.',
+      'Seré tu compañero de estudio para el camino a la Universidad',
   },
   {
     pose: 'objective',
     title: '¿CUÁL ES TU OBJETIVO?',
-    description: 'Queremos conocer tus metas para acompañarte mejor.',
+    description: '¿Qué buscas?',
     options: [
       'Ingresar a la universidad',
       'Reforzar mis conocimientos',
       'Explorar y aprender',
     ],
   },
-  {
-    pose: 'discovery',
-    title: '¿CÓMO CONOCISTE PUNTUA?',
-    description: 'Cuéntanos cómo llegaste hasta aquí.',
-    options: [
-      'Redes sociales',
-      'Amigos o familiares',
-      'Mi institución educativa',
-      'Otro medio',
-    ],
-  },
+  
   {
     pose: 'learning',
-    title: 'APRENDE A TU RITMO',
+    title: 'ESTUDIA LO QUE NECESITAS',
     description:
-      'Practica en cinco áreas académicas. Descubre tus fortalezas y refuerza lo que necesitas mejorar.',
+      'Practica lo que necesitas para tu examen, detecta tus fortalezas y debilidades.',
   },
   {
     pose: 'progress',
-    title: '¡TU PROGRESO CUENTA!',
+    title: 'HAZ DEL ESTUDIO UN HÁBITO',
     description:
-      'Consigue puntos, supera misiones, aumenta tus rangos y mantén tu racha de estudio.',
+      'Avanza paso a paso ganando puntos de experiencia, superando misiones, desbloqueando cofres y rangos, a la vez que tienes tu propia racha de estudio',
   },
   {
     pose: 'ready',
-    title: 'TU PRIMER PASO PARA LA UNIVERSIDAD, ¿LISTO?',
+    title: 'TU PRIMER PASO EMPIEZA AHORA',
     description:
-      'Cada gran meta comienza con un primer paso. ¡Comencemos!',
+      'Cada gran meta comienza con un primer paso, tú ya acabas de darlo, ¿listo?',
   },
 ];
 
