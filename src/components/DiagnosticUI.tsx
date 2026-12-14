@@ -1,11 +1,15 @@
+import type { ThemeColors } from '../theme/colors';
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { prisma, radius, size, space, ui, type academicColors } from '../prisma';
+import { createUI, radius, size, space, useUI, type academicColors } from '../prisma';
 
-export function ProgressBar({ value, color = prisma.lime }: { value: number; color?: string }) {
+export function ProgressBar({ value, color }: { value: number; color?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.track} accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
-      <View style={{ width: `${value}%`, backgroundColor: color, flex: 1 }} />
+      <View style={{ width: `${value}%`, backgroundColor: color ?? colors.primary, flex: 1 }} />
     </View>
   );
 }
@@ -18,16 +22,21 @@ export function ContinueButton({ label, onPress, disabled, secondary, busy, tact
   secondary?: boolean;
   busy?: boolean;
 }) {
+  const ui = useUI();
+  const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy, disabled: disabled || busy }}
       disabled={disabled || busy} onPress={() => { if (disabled || busy) return; if (tactile) void haptic(); onPress(); }}
-      style={({ pressed }) => [ui.button, secondary && ui.secondary, pressed && ui.pressed, (disabled || busy) && ui.disabled]}>
-      {busy ? <ActivityIndicator color={prisma.obsidian} /> : <Text style={ui.buttonText}>{label}</Text>}
+      style={({ pressed }) => [ui.button, secondary && ui.secondary, pressed && !secondary && ui.pressed, (disabled || busy) && ui.disabled]}>
+      {busy ? <ActivityIndicator color={colors.disabledText} /> : <Text style={[ui.buttonText,
+        secondary && { color: colors.textPrimary }, disabled && { color: colors.disabledText }]}>{label}</Text>}
     </Pressable>
   );
 }
 
 export function AreaLabel({ label, color }: { label: string; color: (typeof academicColors)[keyof typeof academicColors] }) {
+  const styles = useStyles();
+  const ui = useUI();
   return (
     <View style={styles.area}>
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -36,14 +45,18 @@ export function AreaLabel({ label, color }: { label: string; color: (typeof acad
   );
 }
 
-export const layout = StyleSheet.create({
-  ...ui,
-  content: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: space.lg, paddingBottom: space.section, gap: space.lg },
-  diagnosticCard: { ...ui.card, gap: space.sm },
-  error: { ...ui.body, color: prisma.error, fontSize: size.small },
-});
-const styles = StyleSheet.create({
-  track: { height: 9, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: prisma.lavender },
+export const createLayout = (colors: ThemeColors) => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    ...ui,
+    content: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: space.lg, paddingBottom: space.section, gap: space.lg },
+    diagnosticCard: { ...ui.card, gap: space.sm },
+    error: { ...ui.body, color: colors.error, fontSize: size.small },
+  });
+};
+export const useLayout = themedStyles(createLayout);
+const useStyles = themedStyles(colors => StyleSheet.create({
+  track: { height: 9, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.surfaceSecondary },
   area: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 10, height: 10, borderRadius: radius.pill },
-});
+}));

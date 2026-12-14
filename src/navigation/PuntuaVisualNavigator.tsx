@@ -1,3 +1,4 @@
+import { useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { MissionProvider } from '../context/MissionProvider';
 import { EconomyProvider } from '../context/EconomyProvider';
 import PerfilScreen from '../screens/PerfilScreen';
 import AreaConocimientoScreen from '../screens/AreaConocimientoScreen';
-import { Action, BottomNav, C, S } from '../components/PuntuaVisualUI';
+import { Action, BottomNav, useVisualStyles } from '../components/PuntuaVisualUI';
 import { KnowledgeAreaError, loadKnowledgeArea, saveKnowledgeArea, type AreaSelection } from '../data/knowledgeAreaRepository';
 import type { QuizRequest } from '../types/quiz';
 
@@ -24,6 +25,8 @@ function SectionsNavigator({ children, initialRouteName }: {
   children: React.ReactNode;
   initialRouteName: keyof VisualRoutes;
 }) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
   const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, {
     children, initialRouteName, backBehavior: 'none',
   });
@@ -36,7 +39,7 @@ function SectionsNavigator({ children, initialRouteName }: {
             {descriptors[route.key].render()}
           </View>;
         })}
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: C.deep }}>
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: colors.navigationBackground }}>
           <BottomNav active={state.routes[state.index].name}
             onSelect={name => navigation.navigate(name)} />
         </SafeAreaView>
@@ -56,6 +59,8 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
   onExit: () => void;
   onAccount: () => void;
 }) {
+  const S = useVisualStyles();
+  const { colors, mode } = useTheme();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -89,7 +94,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
   if (state.status !== 'ready') {
     return (
       <SafeAreaView style={S.safe}>
-        <StatusBar style="light" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <View style={[S.content, { gap: 12 }]}>
           {state.status === 'error' ? (
             <>
@@ -98,7 +103,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
               <Action label="Reintentar" onPress={() => { setState({ status: 'loading' }); setRetry(value => value + 1); }} />
               <Action label="Salir" onPress={onExit} secondary />
             </>
-          ) : <View style={S.row}><ActivityIndicator color={C.violet} /><Text style={S.body}>Comprobando área de conocimiento…</Text></View>}
+          ) : <View style={S.row}><ActivityIndicator color={colors.primary} /><Text style={S.body}>Comprobando área de conocimiento…</Text></View>}
         </View>
       </SafeAreaView>
     );
@@ -107,7 +112,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
   return (
     <EconomyProvider key={userId ?? 'guest'} userId={userId}>
       <MissionProvider userId={userId}>
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.obsidian } }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="Secciones">{() =>
           <Sections.Navigator initialRouteName={state.initial}>
             <Sections.Screen name="Libro">{() => <LibroAprendizajeScreen area={state.selection.area} />}</Sections.Screen>
@@ -118,7 +123,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit, onAccou
         }</Stack.Screen>
         <Stack.Screen name="AperturaCofre" component={AperturaCofreScreen} />
         <Stack.Screen name="Quiz" component={QuizScreen}
-          options={{ gestureEnabled: false, contentStyle: { backgroundColor: C.crystal } }} />
+          options={{ gestureEnabled: false }} />
       </Stack.Navigator>
       </MissionProvider>
     </EconomyProvider>

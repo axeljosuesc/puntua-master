@@ -1,15 +1,18 @@
+import { useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Action, C, S } from '../components/PuntuaVisualUI';
+import { Action, useVisualStyles } from '../components/PuntuaVisualUI';
 import { knowledgeAreaIds, knowledgeAreas, type KnowledgeArea } from '../data/knowledgeAreas';
 
 export default function AreaConocimientoScreen({ onSave, onExit }: {
   onSave: (area: KnowledgeArea) => Promise<void>;
   onExit: () => void;
 }) {
+  const S = useVisualStyles();
+  const { colors, mode } = useTheme();
   const [selected, setSelected] = useState<KnowledgeArea>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -32,7 +35,7 @@ export default function AreaConocimientoScreen({ onSave, onExit }: {
 
   return (
     <SafeAreaView style={S.safe}>
-      <StatusBar style="light" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <ScrollView contentContainerStyle={[S.content, { padding: 16, gap: 12 }]}>
         <Text accessibilityRole="header" style={S.title}>¿A qué Área de Conocimiento postulas?</Text>
         <Text style={S.body}>El peso de cada materia varia según la carrera.</Text>
@@ -45,10 +48,10 @@ export default function AreaConocimientoScreen({ onSave, onExit }: {
             return (
               <Pressable key={id} accessibilityRole="radio" aria-checked={checked} accessibilityState={{ checked, disabled: saving }}
                 disabled={saving} onPress={() => { void haptic('selection'); setSelected(id); setError(''); }}
-                style={[S.panel, S.row, { minHeight: 48, borderWidth: 1, borderColor: checked ? C.violet : C.line }]}>
+                style={[S.panel, S.row, { minHeight: 48, borderWidth: 1, borderColor: checked ? colors.focus : colors.controlBorder }]}>
                 <View style={{ width: 7, height: 24, borderRadius: 4, backgroundColor: color }} />
                 <Text style={[S.strong, S.flex]}>{title}</Text>
-                <Text style={[S.strong, { color: C.lime }]}>{checked ? '✓' : '○'}</Text>
+                <Text style={[S.strong, { color: colors.accentText }]}>{checked ? '✓' : '○'}</Text>
               </Pressable>
             );
           })}

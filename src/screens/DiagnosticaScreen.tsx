@@ -1,9 +1,10 @@
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AreaLabel, ContinueButton, layout, ProgressBar } from '../components/DiagnosticUI';
+import { AreaLabel, ContinueButton, useLayout, ProgressBar } from '../components/DiagnosticUI';
 import { Nebou } from '../components/PrismaArtwork';
-import { prisma, radius, size, space, ui } from '../prisma';
+import { radius, size, space, useUI, createUI } from '../prisma';
 import { components } from '../data/diagnosticComponents';
 import { questions, type OptionId } from '../data/DiagnosticaQuestions';
 import { createAttempt, loadDiagnostic, saveAttempt, saveDraft, type Attempt, type CompletedAttempt, type PriorKnowledge } from '../data/diagnostic';
@@ -21,6 +22,10 @@ function shuffle<T>(values: T[]) {
 }
 
 export default function DiagnosticaScreen({ userId, onFinish }: { userId?: string; onFinish: () => void }) {
+  const ui = useUI();
+  const layout = useLayout();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [attempt, setAttempt] = useState<Attempt>();
   const [completed, setCompleted] = useState<CompletedAttempt>();
   const [index, setIndex] = useState(0);
@@ -101,7 +106,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
     <SafeAreaView edges={['bottom', 'left', 'right']} style={layout.page}>
       <ScrollView ref={scroll} contentContainerStyle={layout.content}>
         {error !== '' && <Text accessibilityRole="alert" style={layout.error}>{error}</Text>}
-        {loading ? <ActivityIndicator color={prisma.accentInk} />
+        {loading ? <ActivityIndicator color={colors.accentText} />
           : completed ? <DiagnosticaResultados attempt={completed} busy={busy} onFinish={() => {
             void persist(async () => {
               await saveAttempt(completed, userId);
@@ -124,7 +129,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
                     <Nebou pose={!selected ? 'thinking' : selected === question.correct ? 'celebrating' : 'coaching'} diameter={selected ? 88 : 100} />
                     {selected && (
                       <Text aria-live="polite" style={[layout.label, styles.feedback, {
-                        color: selected === question.correct ? prisma.success : prisma.error,
+                        color: selected === question.correct ? colors.success : colors.error,
                       }]}>
                         {selected === question.correct ? '¡Correcto!' : 'No es correcto. Aprende de este error'}
                       </Text>
@@ -141,10 +146,10 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
                           return (
                             <Pressable key={option.id} accessibilityRole="button" aria-pressed={chosen}
                               disabled={Boolean(selected) || busy} onPress={() => answer(option.id)}
-                              style={({ pressed }) => [styles.option, pressed && ui.selected, feedback]}>
+                              style={({ pressed }) => [styles.option, { backgroundColor: colors.options[offset + position] }, pressed && ui.selected, feedback]}>
                               <Text aria-hidden style={[styles.optionIndex, chosen && styles.chosenIndex]}>{offset + position + 1}</Text>
-                              <Text style={styles.optionText}>{option.label}</Text>
-                              {status !== '' && <Text style={[ui.caption, { color: revealed ? prisma.success : prisma.error }]}>{status}</Text>}
+                              <Text style={[styles.optionText, feedback && { color: colors.correctionText }]}>{option.label}</Text>
+                              {status !== '' && <Text style={[ui.caption, { color: colors.correctionText }]}>{status}</Text>}
                             </Pressable>
                           );
                         })}
@@ -159,19 +164,22 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
   );
 }
 
-const styles = StyleSheet.create({
-  progressPanel: { backgroundColor: prisma.obsidian, padding: space.lg, borderRadius: radius.lg, gap: space.sm },
-  progressTitle: { ...ui.title, color: prisma.crystal },
-  progressLabel: { ...ui.caption, color: prisma.crystal },
-  mascotRow: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
-  feedback: { flex: 1 },
-  grid: { gap: space.sm },
-  row: { flexDirection: 'row', gap: space.sm },
-  option: { ...ui.card, flex: 1, minWidth: 0, minHeight: 91, padding: space.md, borderRadius: radius.md, gap: space.xs, justifyContent: 'flex-start' },
-  optionIndex: { ...ui.caption, alignSelf: 'flex-start', minWidth: 24, borderRadius: radius.sm, overflow: 'hidden',
-    paddingHorizontal: space.sm, backgroundColor: prisma.lavender, color: prisma.obsidian },
-  chosenIndex: { backgroundColor: prisma.violet },
-  optionText: { ...ui.body, fontSize: size.small, lineHeight: 20 },
-  correct: { backgroundColor: prisma.successSurface, borderColor: prisma.success },
-  incorrect: { backgroundColor: prisma.errorSurface, borderColor: prisma.error },
+const useStyles = themedStyles(colors => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    progressPanel: { backgroundColor: colors.surfaceElevated, padding: space.lg, borderRadius: radius.lg, gap: space.sm },
+    progressTitle: { ...ui.title, color: colors.textPrimary },
+    progressLabel: { ...ui.caption, color: colors.textPrimary },
+    mascotRow: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
+    feedback: { flex: 1 },
+    grid: { gap: space.sm },
+    row: { flexDirection: 'row', gap: space.sm },
+    option: { ...ui.card, flex: 1, minWidth: 0, minHeight: 91, padding: space.md, borderRadius: radius.md, gap: space.xs, justifyContent: 'flex-start' },
+    optionIndex: { ...ui.caption, alignSelf: 'flex-start', minWidth: 24, borderRadius: radius.sm, overflow: 'hidden',
+      paddingHorizontal: space.sm, backgroundColor: colors.surfaceSecondary, color: colors.textPrimary },
+    chosenIndex: { backgroundColor: colors.primary, color: colors.primaryText },
+    optionText: { ...ui.body, fontSize: size.small, lineHeight: 20 },
+    correct: { backgroundColor: colors.correct, borderColor: colors.correct },
+    incorrect: { backgroundColor: colors.incorrect, borderColor: colors.incorrect },
+  });
 });

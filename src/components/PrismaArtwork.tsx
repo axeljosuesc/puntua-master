@@ -1,5 +1,6 @@
+import { themedStyles } from '../theme/ThemeProvider';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { prisma, radius } from '../prisma';
+import { radius } from '../prisma';
 
 const logo: ImageSourcePropType = require('../../assets/puntualogo.png');
 const symbol: ImageSourcePropType = require('../../assets/puntuaisotipo.png');
@@ -18,6 +19,7 @@ export const nebou = {
 } satisfies Record<string, ImageSourcePropType>;
 
 export function PrismaMark({ compact = false }: { compact?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={compact ? styles.compact : styles.brand}>
       <Image source={compact ? symbol : logo} resizeMode="contain" style={styles.image}
@@ -31,9 +33,9 @@ export function Nebou({ pose, diameter }: { pose: keyof typeof nebou; diameter: 
     style={{ width: diameter, height: diameter }} accessible={false} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
   brand: { height: 82, width: '100%', maxWidth: 410, alignSelf: 'center',
-    backgroundColor: prisma.artwork, borderRadius: radius.lg, overflow: 'hidden' },
-  compact: { width: 46, height: 46, backgroundColor: prisma.artwork, borderRadius: radius.md, overflow: 'hidden' },
+    backgroundColor: colors.brandBackdrop, borderRadius: radius.lg, overflow: 'hidden' },
+  compact: { width: 46, height: 46, backgroundColor: colors.brandBackdrop, borderRadius: radius.md, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
-});
+}));

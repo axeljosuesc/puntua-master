@@ -1,9 +1,10 @@
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { ItemBadge } from '../components/ItemBadge';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Action, C, Progress, S, VisualPage } from '../components/PuntuaVisualUI';
+import { Action, Progress, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { shopArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { emptyInventory, type Opening } from '../data/economyRepository';
@@ -13,6 +14,9 @@ import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 function ChestOpening({ opening, onLeave, onFinish }: {
   opening: Opening; onLeave: () => void; onFinish: () => Promise<void>;
 }) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
   const [summary, setSummary] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,7 +74,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
             <View key={id} style={[S.panel, S.row]}>
               <ItemBadge item={id} />
               <Text style={[S.strong, S.flex]}>{items[id].title}</Text>
-              <Text style={[S.strong, { color: C.lime }]}>×{totals[id]}</Text>
+              <Text style={[S.strong, { color: colors.reward }]}>×{totals[id]}</Text>
             </View>
           ))}
         </Animated.View>
@@ -103,6 +107,8 @@ function ChestOpening({ opening, onLeave, onFinish }: {
 }
 
 export default function AperturaCofreScreen({ navigation }: NativeStackScreenProps<VisualStackRoutes, 'AperturaCofre'>) {
+  const S = useVisualStyles();
+  const styles = useStyles();
   const { state, finish } = useEconomy();
   const opening = state?.pending;
   if (!opening) {
@@ -117,7 +123,7 @@ export default function AperturaCofreScreen({ navigation }: NativeStackScreenPro
     onFinish={async () => { await finish(opening.id); navigation.goBack(); }} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
   center: { textAlign: 'center' },
-  title: { color: C.lime, textAlign: 'center' },
-});
+  title: { color: colors.reward, textAlign: 'center' },
+}));

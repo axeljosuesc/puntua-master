@@ -1,3 +1,4 @@
+import { themedStyles } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -5,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { bookArtwork, subjectArtwork } from '../components/AcademicArtwork';
-import { Action, C, S, VisualPage } from '../components/PuntuaVisualUI';
+import { Action, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { currentWeakness, loadLearningProgress } from '../data/learningProgress';
 import { weakestComponent } from '../data/academicPerformance';
 import { bookTarget } from '../data/bookMode';
@@ -17,6 +18,8 @@ import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 const modes = ['SIMULACRO GENERAL', 'ESPECIALIDAD', 'MI PUNTO DÉBIL'] as const;
 
 export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }) {
+  const S = useVisualStyles();
+  const styles = useStyles();
   const [index, setIndex] = useState(-1);
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
   const opening = useRef(false);
@@ -119,9 +122,9 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
   book: { alignSelf: 'center', width: '100%', maxWidth: 500, borderWidth: 1,
-    borderRadius: 12, borderColor: C.line, backgroundColor: C.panel, padding: 6, gap: 3 },
+    borderRadius: 12, borderColor: colors.border, backgroundColor: colors.surface, padding: 6, gap: 3 },
   center: { textAlign: 'center' },
   controls: { gap: 4, width: '100%', maxWidth: 420, alignSelf: 'center' },
-});
+}));

@@ -1,16 +1,20 @@
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { missionRewardLabel } from '../data/missions';
-import { Action, S, VisualModal } from '../components/PuntuaVisualUI';
+import { Action, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ContinueButton, layout } from '../components/DiagnosticUI';
+import { ContinueButton, useLayout } from '../components/DiagnosticUI';
 import { formatQuizGrade } from '../data/learningQuiz';
 import { rankArtwork } from '../components/AcademicArtwork';
 import { xpRank } from '../data/learningProgress';
 import { components } from '../data/diagnosticComponents';
-import { prisma } from '../prisma';
 import { quizModes, type CompletedQuiz } from '../types/quiz';
 
 export default function QuizResultsScreen({ result, onExit }: { result: CompletedQuiz; onExit: () => void }) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
+  const layout = useLayout();
+  const styles = useStyles();
   const [showMissions, setShowMissions] = useState(false);
   const [review, setReview] = useState(false);
   const grade = formatQuizGrade(result.correct, result.total);
@@ -26,7 +30,7 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           const label = (id: string) => question.options.find(option => option.id === id)?.text;
           return (
             <View key={question.id} style={layout.diagnosticCard}>
-              <Text style={[layout.caption, { color: wasCorrect ? prisma.success : prisma.error }]}>
+              <Text style={[layout.caption, { color: wasCorrect ? colors.success : colors.error }]}>
                 {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
               </Text>
               <Text style={layout.label}>{question.prompt}</Text>
@@ -88,12 +92,12 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
   compact: { gap: 6, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   badge: { width: 26, height: 26 },
   fill: { flex: 1 },
-  score: { color: prisma.accentInk, fontSize: 36, lineHeight: 44 },
+  score: { color: colors.accentText, fontSize: 36, lineHeight: 44 },
   controls: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: 12, gap: 8 },
-});
+}));

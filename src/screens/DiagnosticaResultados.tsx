@@ -1,15 +1,19 @@
+import { themedStyles } from '../theme/ThemeProvider';
 import { StyleSheet, Text, View } from 'react-native';
 import { components } from '../data/diagnosticComponents';
 import { summarize, type CompletedAttempt } from '../data/diagnostic';
-import { ContinueButton, layout, ProgressBar } from '../components/DiagnosticUI';
+import { ContinueButton, useLayout, ProgressBar } from '../components/DiagnosticUI';
 import { Nebou } from '../components/PrismaArtwork';
-import { prisma, radius, size, space, ui } from '../prisma';
+import { radius, size, space, useUI, createUI } from '../prisma';
 
 const interpretations = ['Prioridad de refuerzo', 'Conviene reforzar', 'Buen desempeño inicial', 'Tres aciertos en esta muestra'];
 
 export default function DiagnosticaResultados({ attempt, busy, onFinish }: {
   attempt: CompletedAttempt; busy: boolean; onFinish: () => void;
 }) {
+  const layout = useLayout();
+  const ui = useUI();
+  const styles = useStyles();
   const summary = summarize(attempt);
   return (
     <>
@@ -47,13 +51,16 @@ export default function DiagnosticaResultados({ attempt, busy, onFinish }: {
   );
 }
 
-const styles = StyleSheet.create({
-  summary: { backgroundColor: prisma.obsidian, borderRadius: radius.xl, padding: space.lg, gap: space.md },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  scoreGroup: { flex: 1, gap: space.xs },
-  score: { ...ui.title, color: prisma.lime, fontSize: size.title, lineHeight: 36 },
-  summaryCopy: { ...ui.body, color: prisma.crystal },
-  rank: { ...ui.caption, alignSelf: 'flex-start', color: prisma.obsidian, backgroundColor: prisma.violet,
-    overflow: 'hidden', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
-  section: { gap: space.xs, marginTop: space.sm },
+const useStyles = themedStyles(colors => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    summary: { backgroundColor: colors.surfaceElevated, borderRadius: radius.xl, padding: space.lg, gap: space.md },
+    summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    scoreGroup: { flex: 1, gap: space.xs },
+    score: { ...ui.title, color: colors.reward, fontSize: size.title, lineHeight: 36 },
+    summaryCopy: { ...ui.body, color: colors.textPrimary },
+    rank: { ...ui.caption, alignSelf: 'flex-start', color: colors.primaryText, backgroundColor: colors.primary,
+      overflow: 'hidden', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+    section: { gap: space.xs, marginTop: space.sm },
+  });
 });

@@ -1,0 +1,53 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { oceanBlue, type ThemeColors, type ThemeMode } from './colors';
+import { createThemePreference, defaultThemeMode } from './preference';
+
+const preference = createThemePreference(AsyncStorage);
+const ThemeContext = createContext<{
+  mode: ThemeMode;
+  colors: ThemeColors;
+  saveFailed: boolean;
+  setMode: (mode: ThemeMode) => void;
+} | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [mode, setSelectedMode] = useState<ThemeMode | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const revision = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    void preference.load().then(stored => {
+      if (active) setSelectedMode(stored);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const setMode = useCallback((next: ThemeMode) => {
+    const currentRevision = ++revision.current;
+    setSelectedMode(next);
+    setSaveFailed(false);
+    void preference.save(next).catch(() => {
+      if (revision.current === currentRevision) setSaveFailed(true);
+    });
+  }, []);
+
+  const current = mode ?? defaultThemeMode;
+  const value = useMemo(() => ({ mode: current, colors: oceanBlue[current], saveFailed, setMode }), [current, saveFailed, setMode]);
+  if (mode === null) return null;
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme() {
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error('PUNTUA requiere ThemeProvider');
+  return theme;
+}
+
+export function themedStyles<T>(create: (colors: ThemeColors) => T) {
+  const styles = { light: create(oceanBlue.light), dark: create(oceanBlue.dark) };
+  return function useStyles() {
+    return styles[useTheme().mode];
+  };
+}

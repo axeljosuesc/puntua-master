@@ -1,3 +1,4 @@
+import { themedStyles } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
 
 import React, { useState } from 'react';
@@ -13,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ContinueButton } from '../components/DiagnosticUI';
 import { Nebou, nebou, PrismaMark } from '../components/PrismaArtwork';
-import { prisma, radius, space, ui } from '../prisma';
+import { radius, space, useUI, createUI } from '../prisma';
 
 type Props = {
   onComplete: () => void;
@@ -65,6 +66,8 @@ const pages: Page[] = [
 ];
 
 export default function OnboardingScreen({ onComplete }: Props) {
+  const ui = useUI();
+  const styles = useStyles();
   const [pageIndex, setPageIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState(false);
@@ -190,22 +193,25 @@ export default function OnboardingScreen({ onComplete }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', padding: space.xl, gap: space.lg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg },
-  brand: { flex: 1 },
-  progress: { flexDirection: 'row', gap: space.xs },
-  segment: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: prisma.lavender },
-  segmentActive: { backgroundColor: prisma.accentInk },
-  hero: { ...ui.card, flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingVertical: space.xl },
-  mascotContainer: { width: 192, height: 192, borderRadius: radius.pill, alignItems: 'center',
-    justifyContent: 'center', backgroundColor: prisma.lavender },
-  title: { ...ui.title, textAlign: 'center' },
-  description: { ...ui.body, color: prisma.muted, textAlign: 'center' },
-  options: { gap: space.sm },
-  option: { ...ui.card, minHeight: 52, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  optionLabel: { ...ui.body, flex: 1 },
-  radio: { ...ui.label, color: prisma.accentInk },
-  footer: { flexDirection: 'row', gap: space.md, marginTop: 'auto' },
-  forward: { flex: 1 },
+const useStyles = themedStyles(colors => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', padding: space.xl, gap: space.lg },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg },
+    brand: { flex: 1 },
+    progress: { flexDirection: 'row', gap: space.xs },
+    segment: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceSecondary },
+    segmentActive: { backgroundColor: colors.accentText },
+    hero: { ...ui.card, flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingVertical: space.xl },
+    mascotContainer: { width: 192, height: 192, borderRadius: radius.pill, alignItems: 'center',
+      justifyContent: 'center', backgroundColor: colors.surfaceSecondary },
+    title: { ...ui.title, textAlign: 'center' },
+    description: { ...ui.body, color: colors.textMuted, textAlign: 'center' },
+    options: { gap: space.sm },
+    option: { ...ui.card, minHeight: 52, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    optionLabel: { ...ui.body, flex: 1 },
+    radio: { ...ui.label, color: colors.accentText },
+    footer: { flexDirection: 'row', gap: space.md, marginTop: 'auto' },
+    forward: { flex: 1 },
+  });
 });

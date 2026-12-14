@@ -1,3 +1,4 @@
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
 import { useMissions } from '../context/MissionProvider';
 import { haptic } from '../utils/haptics';
@@ -8,8 +9,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../auth/AuthProvider';
-import { AreaLabel, ContinueButton, ProgressBar, layout } from '../components/DiagnosticUI';
-import { Action, S, VisualModal } from '../components/PuntuaVisualUI';
+import { AreaLabel, ContinueButton, ProgressBar, createLayout, useLayout } from '../components/DiagnosticUI';
+import { Action, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
 import { components } from '../data/diagnosticComponents';
 import { completedQuiz, questionCount } from '../data/learningQuiz';
 import { ItemBadge } from '../components/ItemBadge';
@@ -17,11 +18,14 @@ import { useEconomy } from '../context/EconomyProvider';
 import { abandonQuiz, finishQuiz, quizStep, startQuiz } from '../data/questionBankRepository';
 import { archiveQuiz, readQuizDraft, readQuizIdentity, saveQuizDraft, type QuizIdentity } from '../data/quizAttemptRepository';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
-import { prisma } from '../prisma';
 import { optionIds, quizModes, type CompletedQuiz, type OptionId, type QuizAttempt } from '../types/quiz';
 import QuizResultsScreen from './QuizResultsScreen';
 
 export default function QuizScreen({ route, navigation }: NativeStackScreenProps<VisualStackRoutes, 'Quiz'>) {
+  const S = useVisualStyles();
+  const { colors, mode } = useTheme();
+  const layout = useLayout();
+  const styles = useStyles();
   const economy = useEconomy();
   const { refresh: refreshMissions } = useMissions();
   const [booster, setBooster] = useState<number>();
@@ -152,7 +156,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
 
   return (
     <SafeAreaView style={layout.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {result ? <QuizResultsScreen result={result} onExit={() => navigation.goBack()} /> : (
         <>
           <View style={[styles.frame, styles.header]}>
@@ -169,7 +173,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           <ScrollView ref={scroll} style={S.flex} contentContainerStyle={[styles.frame, styles.body]}>
             {error !== '' && <Text accessibilityRole="alert" style={layout.error}>{error}</Text>}
             {busy && !question && <View style={S.row}>
-              <ActivityIndicator color={prisma.accentInk} />
+              <ActivityIndicator color={colors.accentText} />
               <Text style={layout.body}>{attempt ? 'Validando y guardando el resultado…' : 'Cargando preguntas…'}</Text>
             </View>}
             {userId && booster === undefined && <View style={layout.diagnosticCard}>
@@ -194,7 +198,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                     disabled={busy || !!feedback || !!attempt.assistance?.[question.id] || !economy.state?.inventory[item]}
                     tactile={false} onPress={() => assist(item)} /></View>)}
                 </View>}
-                {feedback && <Text accessibilityLiveRegion="polite" style={layout.label}>
+                {feedback && <Text accessibilityLiveRegion="polite" style={[layout.label, { color: selectedAnswer === feedback.correct ? colors.success : colors.error }]}>
                   {attempt?.assistance?.[question.id]?.item === 'skip_question' ? 'Respuesta automática.'
                     : selectedAnswer === feedback.correct ? '¡Respuesta correcta!' : 'Respuesta incorrecta.'}
                 </Text>}
@@ -202,14 +206,14 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   if (attempt?.assistance?.[question.id]?.hidden.includes(option.id)) return null;
                   const correct = feedback?.correct === option.id;
                   const incorrect = !!feedback && !correct && selectedAnswer === option.id;
-                  const tone = correct ? '#16803D' : incorrect ? '#C62828' : pastel[index];
+                  const tone = correct ? colors.correct : incorrect ? colors.incorrect : colors.options[index];
                   return (
                   <Pressable key={question.id + ':' + option.id} accessibilityRole="radio"
                     accessibilityState={{ checked: selectedAnswer === option.id, disabled: busy || !!feedback }} disabled={busy || !!feedback}
                     onPress={() => { void haptic('selection'); setSelected(option.id); }}
                     style={[layout.card, styles.option, { backgroundColor: tone }, !feedback && selected === option.id && styles.selected]}>
                     <Text style={styles.letter}>{correct ? '✓' : incorrect ? '✕' : optionIds[index]}</Text>
-                    <Text style={[layout.body, S.flex, (correct || incorrect) && { color: '#fff' }]}>{option.text}</Text>
+                    <Text style={[layout.body, S.flex, (correct || incorrect) && { color: colors.correctionText }]}>{option.text}</Text>
                   </Pressable>
                   );
                 })}
@@ -240,17 +244,20 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
   );
 }
 
-const pastel = ['#E6D9F7', '#DCEAD9', '#F6DCCF', '#D8E4F4'];
 
-const styles = StyleSheet.create({
-  frame: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 12 },
-  header: { paddingVertical: 8, gap: 8 },
-  body: { paddingVertical: 8, gap: 8 },
-  footer: { paddingVertical: 8 },
-  metadata: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
-  prompt: { borderLeftWidth: 4, padding: 12 },
-  option: { ...S.row, padding: 9, minHeight: 46, borderRadius: 12 },
-  selected: { borderWidth: 2, borderColor: prisma.violet },
-  letter: { ...layout.caption, minWidth: 24, color: prisma.obsidian, backgroundColor: prisma.lavender,
-    textAlign: 'center', borderRadius: 4, overflow: 'hidden' },
+const useStyles = themedStyles(colors => {
+  const layout = createLayout(colors);
+  const S = createVisualStyles(colors);
+  return StyleSheet.create({
+    frame: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 12 },
+    header: { paddingVertical: 8, gap: 8 },
+    body: { paddingVertical: 8, gap: 8 },
+    footer: { paddingVertical: 8 },
+    metadata: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
+    prompt: { borderLeftWidth: 4, padding: 12 },
+    option: { ...S.row, padding: 9, minHeight: 46, borderRadius: 12 },
+    selected: { borderWidth: 2, borderColor: colors.focus },
+    letter: { ...layout.caption, minWidth: 24, color: colors.textPrimary, backgroundColor: colors.surfaceSecondary,
+      textAlign: 'center', borderRadius: 4, overflow: 'hidden' },
+  });
 });

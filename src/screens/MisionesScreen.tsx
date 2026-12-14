@@ -1,7 +1,8 @@
+import { useTheme } from '../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { Action, C, Progress, S, Section, VisualModal, VisualPage } from '../components/PuntuaVisualUI';
+import { Action, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useAuth } from '../auth/AuthProvider';
 import { useMissions } from '../context/MissionProvider';
 import { missionRewardLabel, type ActiveMission, type claimMissionReward } from '../data/missions';
@@ -22,6 +23,7 @@ const groups = [
 function Countdown({ ends, server, syncedAt }: {
   ends: string; server: string; syncedAt: number;
 }) {
+  const S = useVisualStyles();
   const [now, setNow] = useState(() => performance.now());
   const focused = useIsFocused();
   const remaining = Date.parse(ends) - Date.parse(server) - Math.max(0, now - syncedAt);
@@ -40,11 +42,13 @@ function Countdown({ ends, server, syncedAt }: {
 function MissionRow({ mission, claiming, onClaim }: {
   mission: ActiveMission; claiming?: string; onClaim: (id: string) => void;
 }) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
   const stateGoal = ['promotion','specialty','general'].includes(mission.metric);
   return (
     <View style={[S.panel, { gap: 5 }]}>
       <Text style={S.strong}>{mission.title}</Text>
-      <Text style={[S.small, { color: C.lime }]}>{mission.claimedAt ? 'Reclamada · ' : ''}{missionRewardLabel(mission.reward)}</Text>
+      <Text style={[S.small, { color: mission.claimedAt ? colors.success : colors.reward }]}>{mission.claimedAt ? '✓ Reclamada · ' : ''}{missionRewardLabel(mission.reward)}</Text>
       {!stateGoal && <Progress value={100 * mission.progress / mission.goal} />}
       {mission.metric === 'balance' && components.map(c => <Text key={c.id} style={S.small}>
         {c.label} · {mission.components[c.id] ?? 0}/{mission.goal}
@@ -52,12 +56,13 @@ function MissionRow({ mission, claiming, onClaim }: {
       <Text style={S.small}>{stateGoal ? (mission.completed ? 'Objetivo cumplido' : 'Objetivo pendiente')
         : mission.progress + '/' + mission.goal + (mission.completed && !mission.claimable && !mission.claimedAt ? ' · Completada' : '')}</Text>
       {mission.claimable && <Action label={claiming === mission.id ? 'RECLAMANDO…' : 'RECLAMAR'}
-        accent={C.lime} disabled={!!claiming} tactile={false} onPress={() => onClaim(mission.id)} />}
+        disabled={!!claiming} tactile={false} onPress={() => onClaim(mission.id)} />}
     </View>
   );
 }
 
 export default function MisionesScreen() {
+  const S = useVisualStyles();
   const account = useAuth().session?.user.id;
   const { state, syncedAt, failed, refresh, claim } = useMissions();
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
@@ -139,7 +144,7 @@ export default function MisionesScreen() {
       {receipt && <VisualModal title="¡Recompensa obtenida!" visible onClose={() => { if (!opening) setReceipt(undefined); }}
         actions={<View style={{ gap: 6 }}>
           {!!receipt.chests.length && <Action label={opening ? 'ABRIENDO…' : 'ABRIR COFRE'}
-            accent={C.lime} disabled={opening || !economy.state || !!economy.state.pending} onPress={() => void openReward()} />}
+            disabled={opening || !economy.state || !!economy.state.pending} onPress={() => void openReward()} />}
           <Action label={receipt.chests.length ? 'Dejar para después' : 'Cerrar'} secondary disabled={opening}
             onPress={() => setReceipt(undefined)} />
         </View>}>

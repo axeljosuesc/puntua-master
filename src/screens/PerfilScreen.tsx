@@ -1,3 +1,5 @@
+import { AppearanceSelector } from '../components/AppearanceSelector';
+import { useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
 import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
 import { useCallback, useEffect, useState } from 'react';
@@ -10,12 +12,14 @@ import { componentXp, generalRank, loadLearningProgress, xpRank, xpRanks, type L
 import { ranks, subjects } from '../data/puntuaVisualMock';
 import { knowledgeAreas } from '../data/knowledgeAreas';
 import type { AreaSelection } from '../data/knowledgeAreaRepository';
-import { Action, C, Progress, S, Section, VisualModal, VisualPage } from '../components/PuntuaVisualUI';
+import { Action, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import type { Account, ProfileView } from '../types/puntuaVisual';
 
 function ProfileContent({ account, selection, onAccount }: {
   account?: Account; selection: AreaSelection; onAccount: () => void;
 }) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
   const { state: missions, busy: loadingMissions, failed: missionsFailed, refresh: refreshMissions } = useMissions();
   const [vibrations, setVibrations] = useState<boolean>();
@@ -64,7 +68,7 @@ function ProfileContent({ account, selection, onAccount }: {
         </View>
       </View>
 
-      <View style={[S.panel, S.row, { borderLeftWidth: 3, borderColor: C.violet }]}>
+      <View style={[S.panel, S.row, { borderLeftWidth: 3, borderColor: colors.focus }]}>
         <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={{ width: 58, height: 58 }} />
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
@@ -104,14 +108,14 @@ function ProfileContent({ account, selection, onAccount }: {
       </View>
 
       {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
-        <Section title="Racha de estudio" />
+        <Text accessibilityRole="header" style={[S.heading, { color: colors.streak }]}>Racha de estudio</Text>
         {missions ? <>
           <Text style={S.body}>Actual {missions.streak.current} · Máxima {missions.streak.best} días</Text>
           <Text style={S.small}>{missions.streak.protectors} protectores disponibles · {missions.streak.protectedDays} días protegidos</Text>
           {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
           <View style={S.row}>
             <Text style={[S.body, S.flex]}>Protección automática</Text>
-            <Switch accessibilityLabel="Protección automática" disabled={loadingMissions} value={missions.streak.automatic}
+            <Switch trackColor={{ false: colors.controlBorder, true: colors.primary }} accessibilityLabel="Protección automática" disabled={loadingMissions} value={missions.streak.automatic}
               onValueChange={enabled => { void refreshMissions(enabled); }} />
           </View>
         </> : <Text style={S.small}>Consultando racha…</Text>}
@@ -123,13 +127,14 @@ function ProfileContent({ account, selection, onAccount }: {
           {vibrations !== undefined && <Text style={S.small}>{vibrations ? 'Activadas' : 'Desactivadas'}</Text>}
           {vibrationError && <Text accessibilityRole="alert" style={S.small}>No se pudo guardar la preferencia.</Text>}
         </View>
-        <Switch accessibilityLabel="Vibraciones" disabled={vibrations === undefined} value={vibrations ?? true}
+        <Switch trackColor={{ false: colors.controlBorder, true: colors.primary }} accessibilityLabel="Vibraciones" disabled={vibrations === undefined} value={vibrations ?? true}
           onValueChange={enabled => {
             setVibrations(enabled);
             setVibrationError(false);
             void setHapticsEnabled(enabled).catch(() => setVibrationError(true));
           }} />
       </View>
+      <AppearanceSelector />
       <Action label={profile.guest ? 'Opciones de invitado' : 'Opciones de cuenta'} secondary onPress={onAccount} />
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
 
@@ -138,11 +143,11 @@ function ProfileContent({ account, selection, onAccount }: {
           const current = !!progress && name === rank.name;
           const interval = ` ${minimum} XP`;
           return (
-            <View key={item.code} style={[S.panel, S.row, current && { borderLeftWidth: 3, borderColor: C.lime }]}>
+            <View key={item.code} style={[S.panel, S.row, current && { borderLeftWidth: 3, borderColor: colors.reward }]}>
               <Image source={rankArtwork[name]} resizeMode="contain" accessible={false}
                 style={{ width: 44, height: 44 }} />
               <View style={S.flex}>
-                <Text style={[S.strong, current && { color: C.lime }]}>
+                <Text style={[S.strong, current && { color: colors.reward }]}>
                   {item.code} — {name}{current ? ' · Tu rango' : ''}
                 </Text>
                 <Text style={S.small}>{interval}</Text>

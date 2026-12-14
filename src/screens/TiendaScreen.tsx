@@ -1,3 +1,4 @@
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
 import { haptic } from '../utils/haptics';
 import { ItemBadge } from '../components/ItemBadge';
@@ -6,7 +7,7 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Action, C, S, Section, VisualModal, VisualPage } from '../components/PuntuaVisualUI';
+import { Action, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { shopArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { EconomyError } from '../data/economyRepository';
@@ -16,6 +17,8 @@ import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 type Dialog = { kind: 'info' } | { kind: 'item'; id: ItemId } | { kind: 'confirm'; id: ChestId; balance: number };
 
 function ChestOdds() {
+  const S = useVisualStyles();
+  const styles = useStyles();
   return (
     <>
       <View style={styles.tableRow}>
@@ -48,6 +51,9 @@ function ChestOdds() {
 }
 
 export default function TiendaScreen() {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
+  const styles = useStyles();
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
   const { state, failed, retry, buy, openReward } = useEconomy();
   const [dialog, setDialog] = useState<Dialog>();
@@ -143,7 +149,7 @@ export default function TiendaScreen() {
                 <Image source={shopArtwork.closed} resizeMode="contain" accessible={false} style={styles.chestImage} />
                 <Text style={[S.small, styles.center]}>{product.count} ítems</Text>
                 <Action label={`Ⓢ ${product.price}`} accessibilityLabel={`Comprar ${product.title} por ${product.price} Sucres`}
-                  accent={C.lime} disabled={!state || busy} onPress={() => openPurchase(id)} />
+                  disabled={!state || busy} onPress={() => openPurchase(id)} />
               </View>
             );
           })}
@@ -200,7 +206,7 @@ export default function TiendaScreen() {
         <VisualModal title={`¿Comprar ${chest.title.toLowerCase()}?`} visible onClose={closeDialog}
           actions={<View style={S.row}>
             <Action label="CANCELAR" secondary expand disabled={busy} onPress={closeDialog} />
-            <Action label={busy ? 'GUARDANDO…' : 'COMPRAR'} accent={C.lime} expand
+            <Action label={busy ? 'GUARDANDO…' : 'COMPRAR'} expand
               disabled={busy} tactile={false} onPress={() => void confirm()} />
           </View>}>
           <Image source={shopArtwork.closed} resizeMode="contain" accessible={false}
@@ -208,7 +214,7 @@ export default function TiendaScreen() {
           <Text style={S.body}>Recompensas: {chest.count} ítems</Text>
           <Text style={S.body}>Saldo actual: {formatSucres(quote.balance)} Sucres</Text>
           <Text style={S.body}>Precio: {chest.price} Sucres</Text>
-          <Text style={[S.strong, { color: C.lime }]}>
+          <Text style={[S.strong, { color: colors.reward }]}>
             Saldo restante: {formatSucres(quote.balance - chest.price)} Sucres
           </Text>
           {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
@@ -218,9 +224,9 @@ export default function TiendaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
   center: { textAlign: 'center' },
-  heroTitle: { textAlign: 'center', color: C.lime },
+  heroTitle: { textAlign: 'center', color: colors.reward },
   section: { gap: 5 },
   cardRow: { flexDirection: 'row', alignItems: 'stretch', gap: 5 },
   wrapped: { flexWrap: 'wrap' },
@@ -231,7 +237,7 @@ const styles = StyleSheet.create({
   chestImage: { width: '100%', height: 55 },
   inventoryCell: { flex: 1, minWidth: 0, minHeight: 54, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 2, paddingVertical: 5, gap: 2 },
-  tableRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 6, borderBottomWidth: 1, borderColor: C.line },
+  tableRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 6, borderBottomWidth: 1, borderColor: colors.border },
   itemColumn: { flex: 1.45, minWidth: 0 },
   chestColumn: { flex: 1, minWidth: 0, paddingHorizontal: 1 },
-});
+}));

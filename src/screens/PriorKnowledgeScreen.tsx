@@ -1,12 +1,15 @@
+import { themedStyles } from '../theme/ThemeProvider';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { components, type ComponentId } from '../data/diagnosticComponents';
 import type { PriorKnowledge } from '../data/diagnostic';
-import { ContinueButton, layout } from '../components/DiagnosticUI';
+import { ContinueButton, useLayout } from '../components/DiagnosticUI';
 import { Nebou } from '../components/PrismaArtwork';
-import { prisma, radius, space, ui } from '../prisma';
+import { radius, space, useUI, createUI } from '../prisma';
 
 function TopicCheckbox({ label, checked, color, onPress }: { label: string; checked: boolean; color: string; onPress: () => void }) {
+  const styles = useStyles();
+  const layout = useLayout();
   return (
     <Pressable accessibilityRole="checkbox" aria-checked={checked} onPress={onPress} style={styles.row}>
       <View style={[styles.checkbox, { borderColor: color }, checked && { backgroundColor: color }]}>
@@ -18,6 +21,9 @@ function TopicCheckbox({ label, checked, color, onPress }: { label: string; chec
 }
 
 export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prior: PriorKnowledge) => void; busy: boolean }) {
+  const layout = useLayout();
+  const ui = useUI();
+  const styles = useStyles();
   const [expanded, setExpanded] = useState<Partial<Record<ComponentId, boolean>>>({});
   const [prior, setPrior] = useState<PriorKnowledge>({});
   return (
@@ -64,19 +70,22 @@ export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prio
   );
 }
 
-const styles = StyleSheet.create({
-  intro: { ...ui.card, backgroundColor: prisma.lavender, gap: space.sm },
-  introTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  accordion: { ...ui.card, borderLeftWidth: 4, padding: 0, overflow: 'hidden' },
-  open: { backgroundColor: prisma.crystal },
-  accordionHeader: { flexDirection: 'row', minHeight: 64, padding: space.md, alignItems: 'center', gap: space.sm },
-  topics: { paddingHorizontal: space.md, borderTopWidth: 1, borderColor: prisma.lavender },
-  row: { flexDirection: 'row', minHeight: 52, paddingVertical: space.sm, alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  count: { ...ui.caption, borderRadius: radius.pill, overflow: 'hidden',
-    paddingHorizontal: space.sm, color: prisma.obsidian, backgroundColor: prisma.lavender },
-  chevron: { ...ui.label, color: prisma.accentInk, textAlign: 'center', width: 23 },
-  icon: { ...ui.label, minWidth: 33, padding: space.xs, textAlign: 'center', borderRadius: radius.sm, overflow: 'hidden' },
-  checkbox: { width: 23, height: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderRadius: 5 },
-  check: { ...ui.caption, color: prisma.obsidian },
+const useStyles = themedStyles(colors => {
+  const ui = createUI(colors);
+  return StyleSheet.create({
+    intro: { ...ui.card, backgroundColor: colors.surfaceSecondary, gap: space.sm },
+    introTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    accordion: { ...ui.card, borderLeftWidth: 4, padding: 0, overflow: 'hidden' },
+    open: { backgroundColor: colors.background },
+    accordionHeader: { flexDirection: 'row', minHeight: 64, padding: space.md, alignItems: 'center', gap: space.sm },
+    topics: { paddingHorizontal: space.md, borderTopWidth: 1, borderColor: colors.surfaceSecondary },
+    row: { flexDirection: 'row', minHeight: 52, paddingVertical: space.sm, alignItems: 'center', gap: space.md },
+    flex: { flex: 1 },
+    count: { ...ui.caption, borderRadius: radius.pill, overflow: 'hidden',
+      paddingHorizontal: space.sm, color: colors.textPrimary, backgroundColor: colors.surfaceSecondary },
+    chevron: { ...ui.label, color: colors.accentText, textAlign: 'center', width: 23 },
+    icon: { ...ui.label, minWidth: 33, padding: space.xs, textAlign: 'center', borderRadius: radius.sm, overflow: 'hidden' },
+    checkbox: { width: 23, height: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderRadius: 5 },
+    check: { ...ui.caption, color: colors.textPrimary },
+  });
 });
