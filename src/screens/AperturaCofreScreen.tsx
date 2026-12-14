@@ -95,13 +95,12 @@ function ChestOpening({ opening, onLeave, onFinish }: {
       <Animated.View style={[S.panel, { opacity, alignItems: 'center' }]}>
         <ItemBadge item={opening.rewards[index]} />
         <Text style={[S.heading, styles.center]}>{reward.title} · +1</Text>
-        <Text style={S.small}>Rareza: {reward.rarity}</Text>
+  
         <Text style={[S.body, styles.center]}>{reward.description}</Text>
       </Animated.View>
       <Action label={index === count - 1 ? 'VER RESUMEN' : 'SIGUIENTE RECOMPENSA'}
         onPress={() => { if (index === count - 1) setSummary(true); else setIndex(value => Math.min(value + 1, count - 1)); }} />
-      {index !== count - 1 && <Action label="VER TODAS LAS RECOMPENSAS" secondary onPress={() => setSummary(true)} />}
-      <Action label="Volver más tarde" secondary onPress={onLeave} />
+      
     </VisualPage>
   );
 }

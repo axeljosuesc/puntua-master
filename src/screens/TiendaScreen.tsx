@@ -193,15 +193,7 @@ export default function TiendaScreen() {
       <VisualModal title="Contenido de los cofres" visible={dialog?.kind === 'info'} onClose={closeDialog}>
         <ChestOdds />
       </VisualModal>
-      <VisualModal title={item?.title ?? 'Ítem'} visible={dialog?.kind === 'item'} onClose={closeDialog}>
-        {item && dialog?.kind === 'item' && (
-          <>
-            <ItemBadge item={dialog.id} />
-            <Text style={S.body}>Rareza: {item.rarity} · Disponible: {state?.inventory[dialog.id]}</Text>
-            <Text style={S.body}>{item.description}</Text>
-          </>
-        )}
-      </VisualModal>
+
       {chest && quote && (
         <VisualModal title={`¿Comprar ${chest.title.toLowerCase()}?`} visible onClose={closeDialog}
           actions={<View style={S.row}>
@@ -212,11 +204,9 @@ export default function TiendaScreen() {
           <Image source={shopArtwork.closed} resizeMode="contain" accessible={false}
             style={{ width: '100%', height: 90 }} />
           <Text style={S.body}>Recompensas: {chest.count} ítems</Text>
-          <Text style={S.body}>Saldo actual: {formatSucres(quote.balance)} Sucres</Text>
+          
           <Text style={S.body}>Precio: {chest.price} Sucres</Text>
-          <Text style={[S.strong, { color: colors.reward }]}>
-            Saldo restante: {formatSucres(quote.balance - chest.price)} Sucres
-          </Text>
+   
           {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
         </VisualModal>
       )}

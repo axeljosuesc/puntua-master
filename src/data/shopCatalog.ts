@@ -1,7 +1,9 @@
 import { academicColors } from '../prisma';
 
-const commonColor = '#E4DFEC';
-const specialColor = '#A98AF8';
+const commonColor = '#5a5761';
+const specialColor = '#5d85d5';
+const supremeColor = '#741d83';
+
 
 export const itemIds = ['fifty_fifty', 'skip_question', 'streak_protection', 'xp_boost_2', 'xp_boost_3'] as const;
 export type ItemId = typeof itemIds[number];
@@ -12,7 +14,7 @@ export const items = {
     description: 'Elimina dos respuestas incorrectas de una pregunta y deja dos alternativas.' },
   skip_question: { title: 'Saltar pregunta', short: 'Saltar', rarity: 'Especial', symbol: '→', color: academicColors.abstract,
     description: 'Responde correctamente y avanza. Al integrarse con las evaluaciones, contará como respuesta asistida.' },
-  streak_protection: { title: 'Protector de racha', short: 'Racha', rarity: 'Común', symbol: '◇', color: academicColors.language,
+  streak_protection: { title: 'Protector de racha', short: 'Racha', rarity: 'Común', symbol: '⛨', color: academicColors.language,
     description: 'Protege la racha académica durante un día de inactividad.' },
   xp_boost_2: { title: 'XP ×2', short: 'XP ×2', rarity: 'Raro', symbol: '×2', color: specialColor,
     description: 'Duplica la experiencia base al completar una evaluación válida.' },
@@ -29,7 +31,7 @@ export const chests = {
     weights: { fifty_fifty: 475, streak_protection: 475, skip_question: 50, xp_boost_2: 0, xp_boost_3: 0 } },
   special: { title: 'Cofre especial', label: 'Especial', price: 250, count: 5, color: specialColor,
     weights: { fifty_fifty: 250, streak_protection: 250, skip_question: 250, xp_boost_2: 250, xp_boost_3: 0 } },
-  superior: { title: 'Cofre superior', label: 'Superior', price: 500, count: 7, color: academicColors.social,
+  superior: { title: 'Cofre superior', label: 'Superior', price: 500, count: 7, color: supremeColor,
     weights: { fifty_fifty: 332, streak_protection: 0, skip_question: 332, xp_boost_2: 332, xp_boost_3: 4 } },
 } satisfies Record<ChestId, Chest>;
 
