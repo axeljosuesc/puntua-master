@@ -54,14 +54,14 @@ Abre un pull request en GitHub de tu rama a `master`. Resume el alcance, enumera
 - React Native, React, Expo SDK 58 y TypeScript estricto.
 - React Navigation para los flujos de entrada y las pestañas de la app.
 - Supabase Auth y PostgreSQL con RLS. Resend entrega el correo de autenticación mediante el SMTP configurado en Supabase.
-- AsyncStorage para las sesiones móviles y datos locales. PRISMA, Sora e Inter para la interfaz.
+- AsyncStorage para las sesiones móviles y datos locales. Ocean Blue con modos claro y oscuro, Sora e Inter para la interfaz. Consulta [OCEAN_BLUE.md](OCEAN_BLUE.md).
 
 | Ruta | Contenido |
 | --- | --- |
 | `App.tsx`, `index.ts` | Entrada de la app, onboarding y navegación principal |
 | `lib/supabase.ts`, `src/auth/` | Cliente Supabase y flujos de autenticación |
 | `src/navigation/`, `src/screens/` | Navegación visual y pantallas |
-| `src/components/`, `src/prisma.ts`, `src/types/` | Componentes compartidos, estilos y tipos |
+| `src/components/`, `src/theme/`, `src/types/` | Componentes compartidos, estilos y tipos |
 | `src/data/` | Diagnóstico, preguntas diagnósticas, área de conocimiento y datos de las pantallas |
 | `assets/`, `nebou_inicio/`, `nebou_diagnostico/` | Recursos gráficos |
 | `supabase/` | Scripts SQL y plantillas de correo |
