@@ -15,7 +15,7 @@ import { subjects } from '../data/puntuaVisualMock';
 import { loadProfileDiagnostic } from '../data/puntuaVisualProfile';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 
-const modes = ['SIMULACRO GENERAL', 'ESPECIALIDAD', 'MI PUNTO DÉBIL'] as const;
+const modes = ['SIMULACRO GENERAL', 'ÁREA DE CONOCIMIENTO', 'MI PUNTO DÉBIL'] as const;
 
 export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }) {
   const S = useVisualStyles();

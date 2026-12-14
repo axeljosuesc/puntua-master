@@ -51,7 +51,7 @@ function ProfileContent({ account, selection, onAccount }: {
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
-  const date = profile.guest ? 'Modo invitado' : since ? `Preuniversitraio deesde ${since}` : 'Fecha de registro no disponible';
+  const date = profile.guest ? 'Modo invitado' : since ? `Preuniversitario desde: ${since}` : 'Fecha de registro no disponible';
 
   return (
     <VisualPage title="Perfil">
@@ -60,15 +60,18 @@ function ProfileContent({ account, selection, onAccount }: {
         <View style={S.flex}>
           
           <Text style={S.strong}> {profile.name}</Text>
-          {!profile.guest && <Text style={S.small}>Correo: ${profile.email?? 'Correo no disponible'}</Text>}
+         
+          {!profile.guest && <Text style={S.small}>Correo: {profile.email?? 'Correo no disponible'}</Text>}
           
-          <Text style={S.small}>{date}</Text>
+          
           <View style={S.row}>
             <Text style={[S.small ]}>Área de conocimiento:</Text>
             <View style={{ width: 8, height: 8, backgroundColor: subject.color }} />
             <Text style={[S.small, S.flex]}>{subject.title}{selection.source === 'cache' ? '  Copia local' : ''}</Text>
             
           </View>
+          <Text style={S.small}>{date}</Text>
+          <Text style={S.small}>XP TOTAL: {xp} </Text>
         </View>
       </View>
 
@@ -77,7 +80,7 @@ function ProfileContent({ account, selection, onAccount }: {
         <View style={S.flex}>
           <Text style={S.small}>Rango general</Text>
           <Text style={S.strong}>{progress ? rank.code + ' - ' + rank.name : 'Consultando rango…'}</Text>
-          {progress && <Text style={S.small}>{xp} XP total </Text>}
+         
           
         </View>
         <Action label="?" onPress={() => setShowRanks(true)} />
@@ -152,7 +155,7 @@ function ProfileContent({ account, selection, onAccount }: {
                 style={{ width: 44, height: 44 }} />
               <View style={S.flex}>
                 <Text style={[S.strong, current && { color: colors.reward }]}>
-                  {item.code} — {name}{current ? ' · Tu rango' : ''}
+                  {item.code} — {name}{current ? ' / Tu rango' : ''}
                 </Text>
                 <Text style={S.small}>{interval}</Text>
                 <Text style={S.body}>{item.description}</Text>
