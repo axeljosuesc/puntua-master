@@ -248,7 +248,6 @@ function Login({
   return (
     <Layout
       title="Iniciar sesión"
-      subtitle="Tu preparación universitaria comienza aquí."
     >
       <Field
         label="Correo electrónico"
@@ -275,15 +274,17 @@ function Login({
         onPress={() => navigation.navigate('Forgot')}
       />
 
-<LinkText
-  label="Entrar como invitado"
-  onPress={() => {setGuest(true); navigation.navigate('GuestEntry');}}
-/>
+
 
       <LinkText
         label="¿No tienes cuenta? Regístrate"
         onPress={() => navigation.navigate('Register')}
       />
+
+      <LinkText
+  label="Entrar como invitado"
+  onPress={() => {setGuest(true); navigation.navigate('GuestEntry');}}
+/>
     </Layout>
   );
 }
