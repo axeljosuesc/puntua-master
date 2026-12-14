@@ -48,13 +48,13 @@ function MissionRow({ mission, claiming, onClaim }: {
   return (
     <View style={[S.panel, { gap: 5 }]}>
       <Text style={S.strong}>{mission.title}</Text>
-      <Text style={[S.small, { color: mission.claimedAt ? colors.success : colors.reward }]}>{mission.claimedAt ? '✓ Reclamada · ' : ''}{missionRewardLabel(mission.reward)}</Text>
+      <Text style={[S.small, { color: mission.claimedAt ? colors.success : colors.reward }]}>{mission.claimedAt ? '✓ Reclamada  ' : ''}</Text>
       {!stateGoal && <Progress value={100 * mission.progress / mission.goal} />}
       {mission.metric === 'balance' && components.map(c => <Text key={c.id} style={S.small}>
-        {c.label} · {mission.components[c.id] ?? 0}/{mission.goal}
+        {c.label}  {mission.components[c.id] ?? 0}/{mission.goal}
       </Text>)}
       <Text style={S.small}>{stateGoal ? (mission.completed ? 'Objetivo cumplido' : 'Objetivo pendiente')
-        : mission.progress + '/' + mission.goal + (mission.completed && !mission.claimable && !mission.claimedAt ? ' · Completada' : '')}</Text>
+        : mission.progress + '/' + mission.goal + (mission.completed && !mission.claimable && !mission.claimedAt ? ' Completada' : '')}</Text>
       {mission.claimable && <Action label={claiming === mission.id ? 'RECLAMANDO…' : 'RECLAMAR'}
         disabled={!!claiming} tactile={false} onPress={() => onClaim(mission.id)} />}
     </View>
@@ -127,7 +127,7 @@ export default function MisionesScreen() {
         return (
           <View key={group.id} style={{ gap: 6 }}>
             <Section title={group.title} />
-            {group.id === 'special' ? <Text style={S.small}>Sin límite de tiempo</Text>
+            {group.id === 'special' ? <Text style={S.small}>Completala para otra misión</Text>
               : <Countdown ends={group.id === 'daily' ? state.dailyEnds : state.weeklyEnds}
                   server={state.serverTime} syncedAt={syncedAt} />}
             {list.map(mission => <MissionRow key={mission.id} mission={mission} claiming={claiming} onClaim={id => void claimReward(id)} />)}

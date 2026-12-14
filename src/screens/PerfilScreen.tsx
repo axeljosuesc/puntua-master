@@ -110,8 +110,8 @@ function ProfileContent({ account, selection, onAccount }: {
       {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
         <Text accessibilityRole="header" style={[S.heading, { color: colors.streak }]}>Racha de estudio</Text>
         {missions ? <>
-          <Text style={S.body}>Actual {missions.streak.current} · Máxima {missions.streak.best} días</Text>
-          <Text style={S.small}>{missions.streak.protectors} protectores disponibles · {missions.streak.protectedDays} días protegidos</Text>
+          <Text style={S.body}>ACTUAL: {missions.streak.current} Días </Text>
+          <Text style={S.small}> {missions.streak.protectedDays} días protegidos</Text>
           {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
           <View style={S.row}>
             <Text style={[S.body, S.flex]}>Protección automática</Text>
