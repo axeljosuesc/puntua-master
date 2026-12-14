@@ -11,6 +11,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  Pressable,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -140,8 +141,10 @@ function Field(props: {
   value: string;
   setValue: (v: string) => void;
   password?: boolean;
+  showPasswordToggle?: boolean;
   email?: boolean;
 }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -152,7 +155,7 @@ function Field(props: {
         placeholderTextColor={prisma.muted}
         value={props.value}
         onChangeText={props.setValue}
-        secureTextEntry={props.password}
+        secureTextEntry={props.password && !passwordVisible}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType={props.email ? 'email-address' : 'default'}
@@ -164,6 +167,15 @@ function Field(props: {
               : 'off'
         }
       />
+      {props.password && props.showPasswordToggle && (
+        <Pressable accessibilityRole="button"
+          style={styles.passwordToggle}
+          onPress={() => setPasswordVisible(visible => !visible)}>
+          <Text style={styles.passwordToggleLabel}>
+            {passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -261,6 +273,7 @@ function Login({
         value={password}
         setValue={setPassword}
         password
+        showPasswordToggle
       />
 
       <Action
@@ -812,6 +825,8 @@ const styles = StyleSheet.create({
   field: { marginBottom: space.lg },
   label: { ...ui.caption, color: prisma.obsidian, marginBottom: space.xs },
   input: ui.input,
+  passwordToggle: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
+  passwordToggleLabel: { ...ui.caption, color: prisma.accentInk },
   action: { marginTop: space.sm },
   link: { ...ui.label, color: prisma.accentInk, textAlign: 'center', paddingVertical: space.md, marginTop: space.xs },
   paragraph: { ...ui.body, marginBottom: space.md },
