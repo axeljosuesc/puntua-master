@@ -1,15 +1,15 @@
-import { useTheme } from '../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { Action, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
+import { Action, RewardLabel, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useAuth } from '../auth/AuthProvider';
 import { useMissions } from '../context/MissionProvider';
-import { missionRewardLabel, type ActiveMission, type claimMissionReward } from '../data/missions';
+import { type ActiveMission, type claimMissionReward } from '../data/missions';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 import { ItemBadge } from '../components/ItemBadge';
-import { shopArtwork } from '../components/ShopArtwork';
+import { chestArtwork, indicators, missionBanner, quizArtwork } from '../components/GameArtwork';
+import { nebou } from '../components/PrismaArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { haptic } from '../utils/haptics';
 import { components } from '../data/diagnosticComponents';
@@ -39,16 +39,39 @@ function Countdown({ ends, server, syncedAt }: {
   return <Text style={S.small}>Renovación en {days > 0 ? days + ' d ' : ''}{String(hours).padStart(2, '0')} h {String(minutes % 60).padStart(2, '0')} min</Text>;
 }
 
+function missionImage(mission: ActiveMission) {
+  switch (mission.metric) {
+    case 'subject': {
+      // The mission payload exposes the subject only in the Spanish title.
+      const subject = components.find(c => mission.title.toLowerCase().includes(c.label.toLowerCase()));
+      return subject ? quizArtwork[subject.id].neutral : nebou.learning;
+    }
+    case 'streak': return indicators.streak;
+    case 'correct':
+    case 'best':
+    case 'grade': return nebou.celebrating;
+    case 'mode':
+    case 'quizzes':
+    case 'clean':
+    case 'balance': return nebou.learning;
+    default: return chestArtwork.mission[mission.claimedAt ? 'open' : 'closed'];
+  }
+}
+
 function MissionRow({ mission, claiming, onClaim }: {
   mission: ActiveMission; claiming?: string; onClaim: (id: string) => void;
 }) {
   const S = useVisualStyles();
-  const { colors } = useTheme();
   const stateGoal = ['promotion','specialty','general'].includes(mission.metric);
   return (
     <View style={[S.panel, { gap: 5 }]}>
-      <Text style={S.strong}>{mission.title}</Text>
-      <Text style={[S.small, { color: mission.claimedAt ? colors.success : colors.reward }]}>{mission.claimedAt ? '✓ Reclamada  ' : ''}</Text>
+      <View style={S.row}>
+        <Image source={missionImage(mission)} resizeMode="contain" accessible={false} style={{ width: 48, height: 48 }} />
+        <View style={S.flex}>
+          <Text style={S.strong}>{mission.title}</Text>
+          <RewardLabel reward={mission.reward} claimed={!!mission.claimedAt} card />
+        </View>
+      </View>
       {!stateGoal && <Progress value={100 * mission.progress / mission.goal} />}
       {mission.metric === 'balance' && components.map(c => <Text key={c.id} style={S.small}>
         {c.label}  {mission.components[c.id] ?? 0}/{mission.goal}
@@ -117,6 +140,7 @@ export default function MisionesScreen() {
   }, [account, reload]));
   return (
     <VisualPage title="Misiones">
+      <Image source={missionBanner} resizeMode="contain" accessible={false} style={{ width: '100%', height: 100 }} />
       {!!message && <Text accessibilityRole="alert" style={S.body}>{message}</Text>}
       {!account && <Text style={S.body}>Inicia sesión para guardar tus misiones, rachas y recompensas.</Text>}
       {account && !state && !failed && <Text style={S.body}>Consultando misiones…</Text>}
@@ -150,8 +174,8 @@ export default function MisionesScreen() {
         </View>}>
         {receipt.reward.type === 'item' && <ItemBadge item={receipt.reward.item} />}
         {receipt.reward.type === 'chest' && receipt.reward.item !== 'legend'
-          && <Image source={shopArtwork.closed} resizeMode="contain" style={{ height: 96, width: 120, alignSelf: 'center' }} />}
-        <Text style={S.strong}>{missionRewardLabel(receipt.reward)}</Text>
+          && <Image source={chestArtwork[receipt.reward.item].closed} resizeMode="contain" style={{ height: 96, width: 120, alignSelf: 'center' }} />}
+        <RewardLabel reward={receipt.reward} />
         {receipt.reward.type === 'chest' && receipt.reward.item === 'legend'
           && <Text style={S.body}>Próximamente disponible para abrir.</Text>}
         {!!receipt.chests.length && !!economy.state?.pending
@@ -161,7 +185,7 @@ export default function MisionesScreen() {
       {state?.lastSpecial && <View style={S.panel}>
         <Text style={S.strong}>Última misión especial completada</Text>
         <Text style={S.body}>{state.lastSpecial.title}</Text>
-        <Text style={S.small}>{missionRewardLabel(state.lastSpecial.reward)}</Text>
+        <RewardLabel reward={state.lastSpecial.reward} />
       </View>}
     </VisualPage>
   );
