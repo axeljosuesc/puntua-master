@@ -127,7 +127,7 @@ export default function MisionesScreen() {
         return (
           <View key={group.id} style={{ gap: 6 }}>
             <Section title={group.title} />
-            {group.id === 'special' ? <Text style={S.small}>Completala para otra misión</Text>
+            {group.id === 'special' ? <Text style={S.small}>Completala para otra misión especial</Text>
               : <Countdown ends={group.id === 'daily' ? state.dailyEnds : state.weeklyEnds}
                   server={state.serverTime} syncedAt={syncedAt} />}
             {list.map(mission => <MissionRow key={mission.id} mission={mission} claiming={claiming} onClaim={id => void claimReward(id)} />)}
