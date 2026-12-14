@@ -88,3 +88,16 @@ La pulsación normal usa impacto medio en iOS y Context_Click en Android. Las pe
 Las cuatro secciones principales comparten una barra inferior y conservan sus vistas al cambiar de pestaña. El quiz y la apertura de cofres mantienen escenas independientes con el fondo de cada interfaz. En Chrome, Especialidad conservó su página al cambiar de pestaña y al volver de un quiz de invitado. La sensación háptica y los fotogramas de transición nativos siguen pendientes de verificación en Expo Go.
 
 La validación previa a la publicación pasó TypeScript, ESLint, git diff --check y las 13 pruebas de Node. La versión instalada de expo-haptics, 58.0.8, coincide con la recomendada por el SDK de Expo instalado. La verificación física de la intensidad, la duración y las transiciones sigue pendiente.
+
+
+## Integración con Misiones
+
+La finalización progresiva en Supabase alimenta Misiones y rachas a partir de las respuestas ya confirmadas. Desde la migración 13, Resultados informa de las misiones que quedaron pendientes de reclamar. Los Sucres académicos siguen acreditándose al finalizar. En Chrome con Supabase se comprobó esa separación en una evaluación de Especialidad. Este cambio de interfaz queda pendiente de revisión física en Expo Go.
+
+Consulta [MISIONES.md](MISIONES.md) para las reglas y pruebas.
+
+## Despliegue y prueba real
+
+En Chrome con Supabase real, un Simulacro General de 12 aciertos sin artículos avanzó cuatro objetivos en paralelo y completó la misión de calificación. Una prueba SQL reversible confirmó la repetición idempotente del cierre.
+
+Consulta [MISIONES.md](MISIONES.md) para el alcance y las pruebas pendientes.

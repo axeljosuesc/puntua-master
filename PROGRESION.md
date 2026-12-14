@@ -49,3 +49,22 @@ En esta iteración pasaron las diez pruebas de Node, incluidas las trece notas p
 El titular de PUNTUA confirmó el funcionamiento de los rangos individuales y sus insignias. El rango general promedia los niveles 1 a 6 de Matemáticas, Lengua y Literatura, Ciencias Sociales y Ciencias Naturales. El promedio se redondea al nivel más cercano, con las mitades hacia arriba. Un componente activo sin XP registrada aporta el nivel Postulante. La XP total suma los cinco componentes, incluido Razonamiento Abstracto.
 
 Perfil y Resultados comparten el cálculo en learningProgress.ts. Supabase conserva la XP por componente y devuelve los cambios confirmados por evaluación. Resultados combina esos cambios con la consulta de progreso para los componentes restantes. Si la consulta falla, conserva la nota y los cambios individuales. El rango general se deriva en el cliente, sin una migración ni un rango guardado por separado.
+
+
+## Integración con Misiones
+
+Las rachas de Misiones nacen en la primera evaluación válida después de activar las migraciones 10 a 12. El protector optativo mantiene la continuidad tras faltar un solo día. Los días protegidos se registran por separado.
+
+Consulta [MISIONES.md](MISIONES.md) para las reglas y pruebas.
+
+## Despliegue y prueba real
+
+La cuenta de prueba A obtuvo 240 XP y registró su primer día de racha en un Simulacro General real en Chrome. Perfil mostró 1.740 XP total y racha actual y máxima de 1 día.
+
+Consulta [MISIONES.md](MISIONES.md) para el alcance y las pruebas pendientes.
+
+
+
+## Reclamaciones de Misiones
+
+La migración 13 mantiene los puntos de experiencia y los Sucres académicos al finalizar el quiz. Las recompensas de Misiones pasan a la cartera o al inventario compartido al reclamarlas. En Chrome con Supabase, un quiz sumó 40 Sucres académicos y dejó 150 pendientes. La reclamación actualizó la cabecera de 265 a 415 Sucres. El saldo y el recibo persistieron al recargar. La comprobación física de este flujo en Expo Go sigue pendiente.
