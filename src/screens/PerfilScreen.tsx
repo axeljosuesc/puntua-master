@@ -51,19 +51,23 @@ function ProfileContent({ account, selection, onAccount }: {
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
-  const date = profile.guest ? 'Modo invitado' : since ? `Desde ${since}` : 'Fecha de registro no disponible';
+  const date = profile.guest ? 'Modo invitado' : since ? `Preuniversitraio deesde ${since}` : 'Fecha de registro no disponible';
 
   return (
     <VisualPage title="Perfil">
       <View style={[S.panel, S.row]}>
         <View style={[S.button, { borderRadius: 24 }]}><Text style={S.buttonText}>{initials}</Text></View>
         <View style={S.flex}>
-          <Text style={S.strong}>{profile.name}</Text>
-          {!profile.guest && <Text style={S.small}>{profile.email ?? 'Correo no disponible'}</Text>}
+          
+          <Text style={S.strong}> {profile.name}</Text>
+          {!profile.guest && <Text style={S.small}>Correo: ${profile.email?? 'Correo no disponible'}</Text>}
+          
           <Text style={S.small}>{date}</Text>
           <View style={S.row}>
-            <View style={{ width: 7, height: 12, borderRadius: 2, backgroundColor: subject.color }} />
+            <Text style={[S.small ]}>Área de conocimiento:</Text>
+            <View style={{ width: 8, height: 8, backgroundColor: subject.color }} />
             <Text style={[S.small, S.flex]}>{subject.title}{selection.source === 'cache' ? '  Copia local' : ''}</Text>
+            
           </View>
         </View>
       </View>

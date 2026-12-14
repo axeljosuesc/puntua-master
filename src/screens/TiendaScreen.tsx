@@ -143,14 +143,16 @@ export default function TiendaScreen() {
           {chestIds.map(id => {
             const product = chests[id];
             return (
+
               <View key={id} style={[S.panel, styles.chestCard, { borderTopColor: product.color },
                 reflow && styles.fullCard]}>
                 <Text style={[S.strong, styles.cardTitle, { color: product.color }]}>{product.title}</Text>
                 <Image source={shopArtwork.closed} resizeMode="contain" accessible={false} style={styles.chestImage} />
-                <Text style={[S.small, styles.center]}>{product.count} ítems</Text>
-                <Action label={`Ⓢ ${product.price}`} accessibilityLabel={`Comprar ${product.title} por ${product.price} Sucres`}
+                <Text style={[S.small, styles.center]}></Text>
+                <Action label={`Ⓢ ${product.price}`} accessibilityLabel={`Comprar ${product.title} por ${product.price} `}
                   disabled={!state || busy} onPress={() => openPurchase(id)} />
               </View>
+
             );
           })}
         </View>
