@@ -1,8 +1,11 @@
+import { missionRewardLabel, type MissionReward } from '../data/missions';
+import { chestArtwork, indicators, tabArtwork } from './GameArtwork';
+import { useMissions } from '../context/MissionProvider';
 import type { ThemeColors } from '../theme/colors';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { fonts } from '../prisma';
@@ -27,17 +30,18 @@ export const createVisualStyles = (colors: ThemeColors) => StyleSheet.create({
 });
 export const useVisualStyles = themedStyles(createVisualStyles);
 
-export function Action({ label, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false, selected, tactile = true }: {
-  label: string; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean; selected?: boolean; tactile?: boolean;
+export function Action({ label, coin, accessibilityLabel, onPress, disabled = false, secondary = false, expand = false, selected, tactile = true }: {
+  label: string; coin?: boolean; accessibilityLabel?: string; onPress?: () => void; disabled?: boolean; secondary?: boolean; expand?: boolean; selected?: boolean; tactile?: boolean;
 }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, selected }} disabled={disabled} onPress={() => { if (disabled || !onPress) return; if (tactile) void haptic(); onPress(); }}
-      style={({ pressed }) => [S.button, expand && S.flex, selected === false && { backgroundColor: colors.surfaceSecondary },
+      style={({ pressed }) => [S.button, coin && S.row, expand && S.flex, selected === false && { backgroundColor: colors.surfaceSecondary },
         secondary && { backgroundColor: colors.surfaceSecondary },
         pressed && !disabled && { backgroundColor: secondary || selected === false ? colors.surfaceElevated : colors.primaryPressed },
         disabled && { backgroundColor: colors.disabled }]}>
+      {coin && <SucreIcon />}
       <Text style={[S.buttonText, (secondary || selected === false) && { color: colors.textPrimary }, disabled && { color: colors.disabledText }]}>{label}</Text>
     </Pressable>
   );
@@ -61,21 +65,47 @@ export function Progress({ value, color }: { value?: number; color?: string }) {
   );
 }
 
-function PuntuaHeader({ title }: { title: string }) {
+export function SucreIcon() {
+  return <Image accessible={false} source={indicators.sucre} resizeMode="contain" style={{ width: 20, height: 20 }} />;
+}
+
+export function RewardLabel({ reward, claimed, card = false }: {
+  reward: MissionReward; claimed?: boolean; card?: boolean;
+}) {
+  const S = useVisualStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={S.row}>
+      {reward.type === 'sucres' && <SucreIcon />}
+      {card && reward.type === 'chest' && reward.item !== 'legend' &&
+        <Image source={chestArtwork[reward.item].closed} resizeMode="contain" style={{ width: 22, height: 24 }} />}
+      <Text style={[card ? S.small : S.body, S.flex, card && { color: claimed ? colors.success : colors.reward }]}>
+        {claimed ? '✓ Reclamada · ' : ''}{missionRewardLabel(reward)}
+      </Text>
+    </View>
+  );
+}
+
+export function PuntuaHeader({ title }: { title?: string }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
   const { state, failed } = useEconomy();
+  const { state: missions } = useMissions();
   const balance = state ? formatSucres(state.balance) : '—';
+  const days = missions?.streak.current;
   return (
-    <View style={[S.row, { paddingHorizontal: 12, paddingVertical: 6, flexWrap: 'wrap' }]}>
+    <View style={[S.row, { paddingHorizontal: 12, paddingVertical: 4, flexWrap: 'wrap' }]}>
       <View accessible accessibilityLabel={state ? `${balance} sucres` : failed ? 'Saldo no disponible' : 'Cargando saldo'}
-        style={[S.row, { gap: 5, backgroundColor: colors.surface, borderRadius: 10, padding: 5 }]}>
-        <View style={{ backgroundColor: colors.gold, borderRadius: 10, width: 20, height: 20,
-          alignItems: 'center', justifyContent: 'center' }}><Text style={[S.buttonText, { color: colors.rewardIcon }]}>S</Text></View>
-        <Text style={[S.strong, { color: colors.reward }]}>{balance} </Text>
-
+        style={[S.row, { gap: 4 }]}>
+        <SucreIcon />
+        <Text style={[S.strong, { color: colors.reward }]}>{balance}</Text>
       </View>
-      <Text accessibilityRole="header" style={[S.heading, { marginLeft: 'auto', flexShrink: 1 }]}>{title}</Text>
+      <View accessible accessibilityLabel={days == null ? 'Racha no disponible' : `Racha de ${days} días`}
+        style={[S.row, { gap: 4 }]}>
+        <Image source={indicators.streak} resizeMode="contain" style={{ width: 20, height: 20 }} />
+        <Text style={[S.strong, { color: colors.streak }]}>{days ?? '—'}</Text>
+      </View>
+      {title && <Text accessibilityRole="header" style={[S.heading, { marginLeft: 'auto', flexShrink: 1 }]}>{title}</Text>}
     </View>
   );
 }
@@ -85,21 +115,18 @@ const tabs = [
 ] as const satisfies readonly (readonly [keyof VisualRoutes, string])[];
 
 export function BottomNav({ active, onSelect }: { active: string; onSelect: (name: keyof VisualRoutes) => void }) {
-  const S = useVisualStyles();
   const { colors } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const wraps = width / fontScale < 270;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderColor: colors.border,
       padding: 4, backgroundColor: colors.navigationBackground }}>
       {tabs.map(([name, label]) => {
         const selected = active === name;
         return (
-          <Pressable key={name} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }}
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
             onPress={() => { if (!selected) { void haptic(); onSelect(name); } }}
-            style={{ width: wraps ? '50%' : '25%', minHeight: 44, justifyContent: 'center',
-              paddingVertical: 4, paddingHorizontal: 2, borderRadius: 8, backgroundColor: selected ? colors.navigationActive : colors.navigationBackground }}>
-            <Text style={[S.buttonText, { color: selected ? colors.navigationActiveText : colors.navigationInactive }]}>{label}</Text>
+            style={{ flex: 1, minHeight: 48, borderTopWidth: 2, borderTopColor: selected ? colors.navigationActive : 'transparent', justifyContent: 'center', alignItems: 'center' }}>
+            <Image source={tabArtwork[name]} resizeMode="contain" accessible={false}
+              style={{ width: 60, height: 44, tintColor: selected ? colors.navigationActive : colors.navigationInactive }} />
           </Pressable>
         );
       })}
