@@ -94,7 +94,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
         style={{ width: '100%', height: artHeight }} />
       <Animated.View style={[S.panel, { opacity, alignItems: 'center' }]}>
         <ItemBadge item={opening.rewards[index]} />
-        <Text style={[S.heading, styles.center]}>{reward.title} · +1</Text>
+        <Text style={[S.heading, styles.center]}>{reward.title}</Text>
   
         <Text style={[S.body, styles.center]}>{reward.description}</Text>
       </Animated.View>
