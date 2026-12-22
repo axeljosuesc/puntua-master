@@ -1,4 +1,3 @@
-import { useBankConfig } from '../data/bankConfig';
 import { themedStyles } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -57,8 +56,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const weakness = !loading && weakest ? subjects.find(subject => subject.id === weakest.subject) : undefined;
   const subject = index === 1 ? specialty : weaknessPage ? weakness : undefined;
   const component = bookTarget(index, specialty.component, weakness?.id);
-  const { abstractEnabled } = useBankConfig();
-  const abstract = component === 'abstract' && !abstractEnabled;
+  const abstract = component === 'abstract';
   const artwork = cover ? bookArtwork.cover : index === 0 ? bookArtwork.general
     : index === 1 ? subjectArtwork[specialty.component] : weakness && subjectArtwork[weakness.id];
   // The source illustrations are portrait. Reserve space for the fixed navigation and controls.

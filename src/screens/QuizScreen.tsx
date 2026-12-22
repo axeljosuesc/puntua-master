@@ -1,9 +1,7 @@
 import { sound } from '../utils/sounds';
-import { QuestionMedia } from '../components/QuestionMedia';
-import { useBankConfig } from '../data/bankConfig';
 import { QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
-import { activeRankComponents, componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
+import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
 import { useMissions } from '../context/MissionProvider';
 import { interaction as haptic } from '../utils/interaction';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -31,17 +29,12 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
   const layout = useLayout();
   const styles = useStyles();
   const economy = useEconomy();
-  const { abstractEnabled } = useBankConfig();
   const { refresh: refreshMissions } = useMissions();
   const [booster, setBooster] = useState<number>();
   const request = route.params;
   const userId = useAuth().session?.user.id;
   const [attempt, setAttempt] = useState<QuizAttempt>();
   const [selected, setSelected] = useState<OptionId>();
-  const [readyImages, setReadyImages] = useState<Record<string, boolean>>({});
-  const imageStatus = useCallback((path: string, ready: boolean) => {
-    setReadyImages(current => current[path] === ready ? current : { ...current, [path]: ready });
-  }, []);
   const [result, setResult] = useState<CompletedQuiz>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(!userId);
@@ -74,7 +67,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
       const owner = await readQuizIdentity(userId);
       const local = await readQuizDraft(owner, request);
       const saved = owner.guest || (local && (local.booster === undefined
-        || Object.keys(local.answers).length === local.questions.length)) ? local : null;
+        || Object.keys(local.answers).length === questionCount)) ? local : null;
       let opened = saved ?? fresh.current ?? await startQuiz(request, owner.guest, booster);
       if (opened.booster || opened.feedbackMode) {
         const restored = await quizStep(opened, request, '', 'restore');
@@ -101,16 +94,12 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
     if (exit) navigation.dispatch(exit);
   }, [exit, navigation]);
 
-  const totalQuestions = attempt?.questions.length ?? questionCount;
   const answered = attempt ? Object.keys(attempt.answers).length : 0;
   const feedback = attempt?.feedback && (attempt.seen ?? 0) < answered ? attempt.feedback : undefined;
   const position = feedback ? answered - 1 : answered;
   const question = attempt?.questions[position];
   const selectedAnswer = question ? attempt?.answers[question.id] ?? selected : undefined;
   const subject = question && components.find(component => component.id === question.component);
-  const neededImages = question ? [...(question.images ?? []), ...question.options.filter(option =>
-    !attempt?.assistance?.[question.id]?.hidden.includes(option.id)).flatMap(option => option.images ?? [])] : [];
-  const awaitingImages = neededImages.some(path => !readyImages[path]);
 
   function assist(action: 'fifty_fifty' | 'skip_question') {
     const owner = identity.current;
@@ -128,9 +117,9 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
 
   function advance() {
     const owner = identity.current;
-    if (!owner || !attempt || (!feedback && (awaitingImages || (!selected && answered < totalQuestions)))) return;
+    if (!owner || !attempt || (!selected && !feedback && answered < questionCount)) return;
     void run(async () => {
-      if (feedback && answered < totalQuestions) {
+      if (feedback && answered < questionCount) {
         const acknowledged = { ...attempt, seen: answered };
         await saveQuizDraft(owner, request, acknowledged);
         setAttempt(acknowledged);
@@ -150,11 +139,11 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           return;
         }
       }
-      if (Object.keys(next.answers).length === next.questions.length) {
+      if (Object.keys(next.answers).length === questionCount) {
         const completed = completedQuiz(next, request, await finishQuiz(next));
         const changes = completed.progression?.changes;
         const progress = changes ? await loadLearningProgress().catch(() => undefined) : undefined;
-        const general = progress && changes ? generalRankTransition(componentXp(progress), changes, abstractEnabled ? [...activeRankComponents, 'abstract'] : activeRankComponents) : undefined;
+        const general = progress && changes ? generalRankTransition(componentXp(progress), changes) : undefined;
         if (general && general.before.level !== general.after.level) {
           completed.generalRankChange = { before: general.before.name, after: general.after.name };
         }
@@ -184,10 +173,10 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
               <Action label="←" accessibilityLabel="Volver al Libro" onPress={() => navigation.goBack()} disabled={busy} />
               <Text accessibilityRole="header" style={[layout.label, S.flex]}>{quizModes[request.mode]}</Text>
               {attempt && <Text accessibilityLiveRegion="polite" style={layout.caption}>
-                {Math.min(position + 1, totalQuestions)}/{totalQuestions}
+                {Math.min(position + 1, questionCount)}/{questionCount}
               </Text>}
             </View>
-            {attempt && <ProgressBar value={Math.round(answered * 100 / totalQuestions)} />}
+            {attempt && <ProgressBar value={Math.round(answered * 100 / questionCount)} />}
           </View>
 
           <ScrollView ref={scroll} style={S.flex} contentContainerStyle={[styles.frame, styles.body]}>
@@ -214,8 +203,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                       {!!question.difficulty?.trim() && <Text style={layout.caption}>{question.difficulty}</Text>}
                     </View>
                   </View>
-                  <Text style={layout.label}>{question.prompt || 'Observa la imagen.'}</Text>
-                  <QuestionMedia paths={question.images} label="Enunciado" onStatusChange={imageStatus} />
+                  <Text style={layout.label}>{question.prompt}</Text>
                 </View>
                 {!!userId && !!attempt?.booster && <View style={styles.metadata}>
                   <Text style={layout.caption}>XP ×{attempt.booster}</Text>
@@ -237,10 +225,9 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   <Pressable key={question.id + ':' + option.id} accessibilityRole="radio"
                     accessibilityState={{ checked: selectedAnswer === option.id, disabled: busy || !!feedback }} disabled={busy || !!feedback}
                     onPress={() => { void haptic('selection'); setSelected(option.id); }}
-                    style={[layout.card, styles.option, { backgroundColor: tone }, !!option.images?.length && { flexWrap: 'wrap' }, !feedback && selected === option.id && styles.selected]}>
+                    style={[layout.card, styles.option, { backgroundColor: tone }, !feedback && selected === option.id && styles.selected]}>
                     <Text style={styles.letter}>{correct ? '✓' : incorrect ? '✕' : optionIds[index]}</Text>
-                    <Text style={[layout.body, S.flex, (correct || incorrect) && { color: colors.correctionText }]}>{option.text || 'Alternativa visual'}</Text>
-                    <QuestionMedia paths={option.images} label={'Alternativa ' + optionIds[index]} insideOption onStatusChange={imageStatus} />
+                    <Text style={[layout.body, S.flex, (correct || incorrect) && { color: colors.correctionText }]}>{option.text}</Text>
                   </Pressable>
                   );
                 })}
@@ -249,10 +236,9 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           </ScrollView>
 
           <View style={[styles.frame, styles.footer]}>
-            {!feedback && awaitingImages && <Text style={layout.caption}>Espera a que carguen las imágenes o reintenta si hubo un error.</Text>}
-            {question ? <ContinueButton label={feedback ? answered === totalQuestions ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'
-                : attempt?.feedbackMode ? 'COMPROBAR RESPUESTA' : answered === totalQuestions - 1 ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'}
-              disabled={!feedback && (!selected || awaitingImages)} tactile={!!feedback ? answered < totalQuestions : !attempt?.feedbackMode} busy={busy} onPress={advance} />
+            {question ? <ContinueButton label={feedback ? answered === questionCount ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'
+                : attempt?.feedbackMode ? 'COMPROBAR RESPUESTA' : answered === questionCount - 1 ? 'FINALIZAR EVALUACIÓN' : 'CONTINUAR'}
+              disabled={!selected && !feedback} tactile={!!feedback ? answered < questionCount : !attempt?.feedbackMode} busy={busy} onPress={advance} />
               : !busy && (!userId || booster !== undefined) && <ContinueButton label={attempt ? 'Finalizar evaluación' : 'Reintentar carga'}
                 onPress={attempt ? advance : load} />}
           </View>

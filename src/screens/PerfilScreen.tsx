@@ -1,4 +1,3 @@
-import { useBankConfig } from '../data/bankConfig';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
@@ -8,7 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
 import { baseProfile, loadProfile } from '../data/puntuaVisualProfile';
 import { rankArtwork } from '../components/AcademicArtwork';
-import { activeRankComponents, componentXp, generalRank, loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
+import { componentXp, generalRank, loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
 import { ranks, subjects } from '../data/puntuaVisualMock';
 import { knowledgeAreas } from '../data/knowledgeAreas';
 import type { AreaSelection } from '../data/knowledgeAreaRepository';
@@ -20,7 +19,6 @@ function ProfileContent({ account, selection }: {
 }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
-  const { abstractEnabled } = useBankConfig();
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
   const { state: missions, busy: loadingMissions, failed: missionsFailed, refresh: refreshMissions } = useMissions();
   const [progress, setProgress] = useState<LearningProgress>();
@@ -45,7 +43,7 @@ function ProfileContent({ account, selection }: {
   const subject = knowledgeAreas[selection.area];
   const results = profile.diagnostic?.results;
   const xp = Object.values(progress ?? {}).reduce((sum, item) => sum + item.xp, 0);
-  const rank = ranks[generalRank(componentXp(progress ?? {}), abstractEnabled ? [...activeRankComponents, 'abstract'] : activeRankComponents).name];
+  const rank = ranks[generalRank(componentXp(progress ?? {})).name];
   const initials = profile.name.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
