@@ -11,7 +11,7 @@ import { ItemBadge } from '../components/ItemBadge';
 import { chestArtwork, indicators, missionBanner, quizArtwork } from '../components/GameArtwork';
 import { nebou } from '../components/PrismaArtwork';
 import { useEconomy } from '../context/EconomyProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 import { components } from '../data/diagnosticComponents';
 
 const groups = [
@@ -104,7 +104,7 @@ export default function MisionesScreen() {
     try {
       const confirmed = await claim(id);
       setReceipt(confirmed);
-      void haptic('correct', confirmed.transaction + ':claim');
+      void haptic('correct', confirmed.transaction + ':claim', 'reward');
     } catch {
       setMessage('No se pudo confirmar la reclamación. Puedes reintentar.');
     } finally {

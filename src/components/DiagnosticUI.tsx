@@ -1,6 +1,6 @@
 import type { ThemeColors } from '../theme/colors';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { createUI, radius, size, space, useUI, type academicColors } from '../prisma';
 

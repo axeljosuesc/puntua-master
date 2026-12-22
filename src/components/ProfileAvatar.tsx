@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { useFocusEffect } from '@react-navigation/native';
 import { loadAvatar, PhotoError, pickAvatar, removeAvatar, saveAvatar, type Preview } from '../data/avatarService';
 import { useTheme } from '../theme/ThemeProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 import { Action, VisualModal, useVisualStyles } from './PuntuaVisualUI';
 
 type Stage = 'options' | 'preview' | 'delete';

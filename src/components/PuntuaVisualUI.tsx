@@ -6,7 +6,7 @@ import { chestArtwork, indicators, settingsArtwork, tabArtwork } from './GameArt
 import { useMissions } from '../context/MissionProvider';
 import type { ThemeColors } from '../theme/colors';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 import { useContext, useState, type ReactNode } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';

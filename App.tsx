@@ -1,5 +1,6 @@
+import { sound } from './src/utils/sounds';
 import { themedStyles, ThemeProvider, useTheme } from './src/theme/ThemeProvider';
-import { haptic } from './src/utils/haptics';
+import { interaction as haptic } from './src/utils/interaction';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -83,6 +84,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // --------------------------------------------------
 
 function showError(error: unknown) {
+  void sound('notification');
   Alert.alert(
     'No se pudo completar',
     limited(error) ? 'Demasiadas solicitudes. Espera antes de volver a intentar.' : error instanceof Error

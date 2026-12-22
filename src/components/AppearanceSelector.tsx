@@ -1,8 +1,10 @@
+import { getSoundsEnabled, setSoundsEnabled, soundsAvailable } from '../utils/sounds';
 import { createContext, useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { fonts } from '../prisma';
 import { useTheme } from '../theme/ThemeProvider';
-import { getHapticsEnabled, haptic, setHapticsEnabled } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
+import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
 
 export const SessionExitContext = createContext<(() => void) | null>(null);
 
@@ -17,6 +19,9 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
   const [enabled, setEnabled] = useState<boolean>();
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>();
+  const [soundError, setSoundError] = useState(false);
+  useEffect(() => { void getSoundsEnabled().then(setSoundEnabled); }, []);
   useEffect(() => { void getHapticsEnabled().then(setEnabled); }, []);
 
   async function change(enabled: boolean) {
@@ -48,6 +53,16 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
           trackColor={{ false: colors.controlBorder, true: colors.primary }} onValueChange={change} />
       </View>
       {failed && <Text accessibilityRole="alert" style={{ color: colors.error }}>No se pudo guardar la vibración para el próximo inicio.</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+        <Text style={icon} accessible={false}>♪</Text>
+        <View style={{ flex: 1 }}><Text style={label}>Efectos de sonido</Text>
+          <Text style={{ color: colors.textSecondary }}>{!soundsAvailable ? 'Recursos pendientes de distribución' : soundEnabled ? 'Activados' : 'Desactivados'}</Text></View>
+        <Switch accessibilityLabel="Efectos de sonido" disabled={soundEnabled === undefined} value={soundEnabled ?? false}
+          trackColor={{ false: colors.controlBorder, true: colors.primary }} onValueChange={value => {
+            setSoundEnabled(value); setSoundError(false); void setSoundsEnabled(value).catch(() => setSoundError(true));
+          }} />
+      </View>
+      {soundError && <Text accessibilityRole="alert" style={{ color: colors.error }}>No se pudo guardar el sonido.</Text>}
       <Text accessibilityRole="header" style={label}>Apariencia</Text>
       {choices.map(([value, symbol, title]) => {
         const selected = selectedMode === value;

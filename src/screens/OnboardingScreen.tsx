@@ -1,5 +1,5 @@
 import { themedStyles } from '../theme/ThemeProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 
 import React, { useState } from 'react';
 import {

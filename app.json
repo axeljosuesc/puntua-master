@@ -18,11 +18,22 @@
     "plugins": [
       "expo-status-bar",
       "expo-font",
-      ["expo-image-picker", {
-        "photosPermission": "Elige una imagen para tu foto de perfil en Puntúa.",
-        "cameraPermission": "Usa la cámara para tomar tu foto de perfil en Puntúa.",
-        "microphonePermission": false
-      }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Elige una imagen para tu foto de perfil en Puntúa.",
+          "cameraPermission": "Usa la cámara para tomar tu foto de perfil en Puntúa.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-asset"
     ]
   }
 }

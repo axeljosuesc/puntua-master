@@ -1,3 +1,4 @@
+import { sound } from '../utils/sounds';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { ItemBadge } from '../components/ItemBadge';
 import { useEffect, useRef, useState } from 'react';
@@ -27,6 +28,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
   const { height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const count = opening.rewards.length;
+  useEffect(() => { void sound('chest', opening.id + ':open'); }, [opening.id]);
   const product = chests[opening.chest];
   const reward = items[opening.rewards[index]];
   const artHeight = Math.max(80, Math.min(210, (height - top - bottom) * 0.26));

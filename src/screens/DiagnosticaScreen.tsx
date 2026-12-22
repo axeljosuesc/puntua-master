@@ -1,3 +1,4 @@
+import { sound } from '../utils/sounds';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -84,6 +85,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
       const next = { ...attempt, answers: { ...attempt.answers, [question.id]: option } };
       await saveDraft(next);
       setAttempt(next);
+      void sound(option === question.correct ? 'correct' : 'incorrect', attempt.id + ':' + question.id);
     });
   }
 
@@ -94,6 +96,7 @@ export default function DiagnosticaScreen({ userId, onFinish }: { userId?: strin
         const result = { ...attempt, completedAt: new Date().toISOString() };
         await saveDraft(result);
         setCompleted(result);
+        void sound('completed', attempt.id + ':diagnostic-completed');
         scroll.current?.scrollTo({ y: 0, animated: false });
       });
     } else {

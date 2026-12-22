@@ -1,6 +1,6 @@
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
-import { haptic } from '../utils/haptics';
+import { interaction as haptic } from '../utils/interaction';
 import { ItemBadge } from '../components/ItemBadge';
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -100,7 +100,7 @@ export default function TiendaScreen() {
     try {
       const purchased = await buy(confirmId);
       if (purchased.pending?.chest === confirmId) {
-        void haptic('correct', purchased.pending.id + ':purchase');
+        void haptic('correct', purchased.pending.id + ':purchase', 'reward');
       }
       setDialog(undefined);
       navigation.push('AperturaCofre');
