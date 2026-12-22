@@ -24,6 +24,9 @@ def main():
     if not isinstance(rows, list):
         parser.error("La entrada debe ser una lista")
     approved = [r for r in rows if r.get("reviewStatus") == "approved"]
+    active = {"Matemáticas", "Lengua y Literatura", "Ciencias Sociales", "Ciencias Naturales"}
+    if any(row.get("media") or row.get("imageUrl") or row.get("area") not in active for row in approved):
+        parser.error("Este importador solo admite preguntas de texto de los cuatro componentes activos")
     statements = ["begin;"]
     for start in range(0, len(approved), args.batch_size):
         body = json.dumps(approved[start:start+args.batch_size], ensure_ascii=False)
