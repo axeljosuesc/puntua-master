@@ -180,3 +180,37 @@ test('la pulsación normal usa impacto medio en iOS y un efecto nativo firme en 
   await android.haptic('incorrect','b');
   assert.deepEqual(calls,['medium','context-click','confirm','reject']);
 });
+
+
+test('valida las cuatro combinaciones de texto e imagen y conserva las alternativas visuales', () => {
+  const raw = attempt();
+  const path = 'a'.repeat(64) + '.png';
+  raw.questions[1].images = [path];
+  raw.questions[2].options[0].images = [path];
+  raw.questions[2].options[0].text = '';
+  raw.questions[3].images = [path];
+  raw.questions[3].prompt = '';
+  raw.questions[3].options[1].images = [path];
+  raw.questions[3].options[1].text = '';
+  const parsed = parseAttempt(raw, general, false);
+  assert.equal(parsed.questions[2].options[0].id, 'C');
+  assert.deepEqual(parsed.questions[2].options[0].images, [path]);
+  assert.deepEqual(parseAttempt(JSON.parse(JSON.stringify(parsed)), general, false), parsed);
+  raw.questions[3].images = ['https://example.test/correct.png'];
+  assert.throws(() => parseAttempt(raw, general, false));
+});
+
+test('acepta Abstracto y quince preguntas solo con distribución válida', () => {
+  const raw = attempt();
+  raw.questions.push(...Array.from({ length: 3 }, (_, i) => ({ ...raw.questions[i], id: String(13 + i), component: 'abstract' })));
+  const parsed = parseAttempt(raw, general, false);
+  const correctOptions = Object.fromEntries(parsed.questions.map(q => [q.id, 'C']));
+  parsed.answers = correctOptions;
+  const grade = parseGrade({ completedAt, durationSeconds: 60, correctOptions }, parsed);
+  const result = completedQuiz(parsed, general, grade);
+  assert.equal(result.total, 15);
+  assert.equal(result.components.find(row => row.component === 'abstract').correct, 3);
+  assert.equal(parseAttempt(attempt(['abstract']), { mode: 'specialty', component: 'abstract' }, false).questions.length, 12);
+  raw.questions[14].component = 'science';
+  assert.throws(() => parseAttempt(raw, general, false));
+});
