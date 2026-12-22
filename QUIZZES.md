@@ -101,3 +101,7 @@ Consulta [MISIONES.md](MISIONES.md) para las reglas y pruebas.
 En Chrome con Supabase real, un Simulacro General de 12 aciertos sin artículos avanzó cuatro objetivos en paralelo y completó la misión de calificación. Una prueba SQL reversible confirmó la repetición idempotente del cierre.
 
 Consulta [MISIONES.md](MISIONES.md) para el alcance y las pruebas pendientes.
+
+## Banco visual
+
+La migración incremental 15 prepara preguntas con imágenes en el enunciado y las alternativas, con rutas hash y claves conservadas en PostgreSQL. Los intentos anteriores de 12 preguntas mantienen su formato. Abstracto y la opción de 15 preguntas se controlan de manera separada en el servidor y siguen desactivados por defecto. La documentación de preparación y validación local está en BANCO_VISUAL_SONIDOS.md.

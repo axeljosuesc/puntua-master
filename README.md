@@ -82,3 +82,7 @@ La ruta fija `<auth.uid()>/avatar.jpg` identifica la foto. Al reemplazarla se so
 Para probar, ejecuta `npx expo start --clear` y abre el QR con Expo Go compatible con SDK 58. Desde Ajustes, cambia el tema y la vibración, reinicia y comprueba que se conservan. En Perfil prueba cancelar, denegar cámara, elegir desde la galería, tomar una foto, confirmar y eliminar. Comprueba la misma cuenta en otro dispositivo y una segunda cuenta independiente. Para verificar los textos de permisos propios de la app y la configuración nativa, usa una nueva compilación de desarrollo.
 
 Ejecuta `node --test tests/*.test.cjs` para las pruebas unitarias. Con PGlite externo disponible en `NODE_PATH`, ejecuta `node tests/avatar.postgres.cjs` y `node tests/progression.postgres.cjs`. La primera prueba simula las tablas de Storage y valida las políticas de aislamiento localmente.
+
+## Banco visual y audio
+
+La rama de desarrollo incorpora soporte para evaluaciones visuales, preparación privada del banco y sonidos mediante expo-audio. Consulta [BANCO_VISUAL_SONIDOS.md](BANCO_VISUAL_SONIDOS.md) para la revisión académica, instalación local de los recursos, pruebas y despliegue controlado.
