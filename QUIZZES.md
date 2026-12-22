@@ -104,4 +104,4 @@ Consulta [MISIONES.md](MISIONES.md) para el alcance y las pruebas pendientes.
 
 ## Ampliación del banco de texto
 
-La migración 15 corrige permisos directos del banco y la 16 prepara la importación privada de nuevas preguntas de texto con revisión académica. Se conservan las RPC vigentes, las 12 preguntas del Simulacro General y sus cuatro componentes. Las migraciones están pendientes de autorización de producción. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md).
+La migración 15 corrige permisos directos del banco y la 16 prepara la importación privada de nuevas preguntas de texto con revisión académica. Se conservan las RPC vigentes, las 12 preguntas del Simulacro General y sus cuatro componentes. Las migraciones 15 y 16 se aplicaron en producción con autorización y se importaron 499 preguntas: 899 filas totales, 884 aptas y cero duplicados nuevos. Se verificaron las RPC vigentes y la progresión con una prueba reversible. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md).

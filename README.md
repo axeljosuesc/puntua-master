@@ -85,4 +85,4 @@ Ejecuta `node --test tests/*.test.cjs` para las pruebas unitarias. Con PGlite ex
 
 ## Banco de preguntas y audio
 
-La ampliación preparada utiliza exclusivamente preguntas de texto de los cuatro componentes activos, con sonidos mediante expo-audio. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md) para la revisión académica, instalación local de los sonidos, pruebas y migraciones pendientes de autorización. El desarrollo visual permanece en la rama local feat/preguntas-visuales-futuro.
+La ampliación aplicada en Supabase incorpora 499 preguntas de texto de los cuatro componentes activos, con sonidos mediante expo-audio y recursos autorizados. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md) para la revisión académica, instalación local de los sonidos, pruebas y estado del despliegue. El desarrollo visual permanece en la rama local feat/preguntas-visuales-futuro.
