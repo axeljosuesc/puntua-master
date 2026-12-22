@@ -49,6 +49,5 @@ yarn-error.*
 # Paquete local de referencia de las pantallas
 /puntua-ui/
 
-# Audio de prueba pendiente de autorización de distribución
-/assets/sonidos/*.mp3
+# Mapa local opcional de audio generado durante pruebas
 /assets/sonidos/sources.local.ts

@@ -1,5 +1,5 @@
-// Copia las fuentes de audio a un directorio local ignorado por Git.
-// La distribución requiere autorización de los titulares.
+// Reconstituye las copias autorizadas de los recursos de audio.
+// Conserva los nombres de archivo utilizados por sources.ts.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -19,6 +19,4 @@ for (const [original, normalized] of Object.values(mapping)) {
   if (!fs.existsSync(source) || fs.statSync(source).size === 0) throw Error('Falta ' + original);
   fs.copyFileSync(source, path.join(output, normalized));
 }
-const entries = Object.entries(mapping).map(([event,[, name]]) => '  '+event+': require("./'+name+'"),');
-fs.writeFileSync(path.join(output,'sources.local.ts'), 'export const soundAssets = {\n'+entries.join('\n')+'\n};\n');
-console.log('11 sonidos preparados para pruebas locales');
+console.log('11 sonidos preparados');
