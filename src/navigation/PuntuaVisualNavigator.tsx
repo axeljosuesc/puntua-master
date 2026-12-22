@@ -1,3 +1,4 @@
+import { BankConfigContext, defaultBankConfig, loadBankConfig } from '../data/bankConfig';
 import { SessionExitContext } from '../components/AppearanceSelector';
 import { useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
@@ -63,6 +64,12 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit }: {
   const { colors, mode } = useTheme();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
+  const [bankConfig, setBankConfig] = useState(defaultBankConfig);
+  useEffect(() => {
+    let active = true;
+    void loadBankConfig().then(value => { if (active) setBankConfig(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [userId]);
   useEffect(() => {
     let active = true;
     void loadKnowledgeArea(userId).then(selection => {
@@ -110,6 +117,7 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit }: {
   }
 
   return (
+    <BankConfigContext.Provider value={bankConfig}>
     <EconomyProvider key={userId ?? 'guest'} userId={userId}>
       <MissionProvider userId={userId}>
       <SessionExitContext.Provider value={onExit}>
@@ -129,5 +137,6 @@ export default function PuntuaVisualNavigator({ initial, userId, onExit }: {
       </SessionExitContext.Provider>
       </MissionProvider>
     </EconomyProvider>
+    </BankConfigContext.Provider>
   );
 }

@@ -21,10 +21,11 @@ function bankFailure(error: BankError, status: number) {
 
 export async function startQuiz(request: QuizRequest, guest: boolean, booster = 1) {
   if (!supabase) throw new Error('Supabase no está configurado en esta instalación.');
-  const { data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz' : 'resume_learning_quiz', {
-    ...(!guest && { p_booster: booster }),
-    p_mode: request.mode, p_component: request.component,
-  });
+  const args = { ...(!guest && { p_booster: booster }), p_mode: request.mode, p_component: request.component };
+  let { data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz_v2' : 'resume_learning_quiz_v2', args);
+  if (error?.code === 'PGRST202' && request.component !== 'abstract') {
+    ({ data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz' : 'resume_learning_quiz', args));
+  }
   if (error) throw bankFailure(error, status);
   return parseAttempt(data, request, guest);
 }

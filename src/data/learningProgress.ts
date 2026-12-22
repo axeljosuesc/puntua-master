@@ -23,14 +23,14 @@ export function componentXp(progress: LearningProgress): ComponentXp {
   return Object.fromEntries(Object.entries(progress).map(([id, value]) => [id, value.xp]));
 }
 
-export function generalRankTransition(xp: ComponentXp, changes: Partial<Record<SubjectId, [number, number]>>) {
+export function generalRankTransition(xp: ComponentXp, changes: Partial<Record<SubjectId, [number, number]>>, active = activeRankComponents) {
   const before = { ...xp };
   const after = { ...xp };
-  for (const id of activeRankComponents) {
+  for (const id of active) {
     const change = changes[id];
     if (change) [before[id], after[id]] = change;
   }
-  return { before: generalRank(before), after: generalRank(after) };
+  return { before: generalRank(before, active), after: generalRank(after, active) };
 }
 
 export async function loadLearningProgress(): Promise<LearningProgress> {

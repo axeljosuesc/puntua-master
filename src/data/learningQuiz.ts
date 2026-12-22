@@ -5,9 +5,10 @@ export const questionCount = 12;
 
 export const formatQuizGrade = (correct: number, total: number) => (10 * correct / total).toFixed(2).replace('.', ',');
 export const learningComponents = ['math', 'language', 'social', 'science'] as const;
+const allLearningComponents = [...learningComponents, 'abstract'] as const;
 
 export function isLearningComponent(value: unknown): value is LearningComponent {
-  return learningComponents.some(component => component === value);
+  return allLearningComponents.some(component => component === value);
 }
 
 export function isOptionId(value: unknown): value is OptionId {
@@ -23,29 +24,33 @@ const nonEmpty = (value: unknown): value is string => typeof value === 'string' 
 const nullableText = (value: unknown) => value === null || typeof value === 'string';
 const validDate = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
 
+const media = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 12 && v.every(path => typeof path === 'string' && /^[a-f0-9]{64}\.(png|jpg|webp)$/.test(path));
+const optionalMedia = (v: unknown) => v === undefined || media(v);
+
 function isQuestion(value: unknown): value is QuizQuestion {
   return isRecord(value) && typeof value.id === 'string' && /^[1-9][0-9]*$/.test(value.id)
-    && isLearningComponent(value.component) && nonEmpty(value.prompt)
+    && isLearningComponent(value.component) && typeof value.prompt === 'string' && (nonEmpty(value.prompt) || (media(value.images) && value.images.length > 0)) && optionalMedia(value.images)
     && nullableText(value.subject) && nullableText(value.block) && nullableText(value.difficulty)
     && (value.level === null || Number.isSafeInteger(value.level))
     && (value.imageUrl === null || (typeof value.imageUrl === 'string' && !value.imageUrl.trim()))
     && Array.isArray(value.options) && value.options.length === optionIds.length
     && optionIds.every(id => value.options instanceof Array
-      && value.options.some(option => isRecord(option) && option.id === id && nonEmpty(option.text)));
+      && value.options.some(option => isRecord(option) && option.id === id && typeof option.text === 'string' && optionalMedia(option.images) && (nonEmpty(option.text) || (media(option.images) && option.images.length > 0))));
 }
 
 export function parseAttempt(value: unknown, request: QuizRequest, guest: boolean): QuizAttempt {
   if (!isRecord(value) || typeof value.id !== 'string' || !uuid.test(value.id)
     || !validDate(value.startedAt)
     || (guest ? typeof value.guestToken !== 'string' || !uuid.test(value.guestToken) : value.guestToken !== null)
-    || !Array.isArray(value.questions) || value.questions.length !== questionCount || !value.questions.every(isQuestion)) {
+    || !Array.isArray(value.questions) || ![questionCount, 15].includes(value.questions.length) || !value.questions.every(isQuestion)) {
     throw new Error('El banco devolvió una evaluación inválida.');
   }
   const questions = value.questions;
+  const included = questions.length === 15 ? allLearningComponents : learningComponents;
   const validDistribution = request.mode === 'general'
-    ? learningComponents.every(component => questions.filter(question => question.component === component).length === 3)
-    : questions.every(question => question.component === request.component);
-  if (!validDistribution || new Set(questions.map(question => question.id)).size !== questionCount) {
+    ? included.every(component => questions.filter(question => question.component === component).length === 3)
+    : questions.length === questionCount && questions.every(question => question.component === request.component);
+  if (!validDistribution || new Set(questions.map(question => question.id)).size !== questions.length) {
     throw new Error('El banco devolvió preguntas repetidas o de un componente incorrecto.');
   }
   const answers: QuizAttempt['answers'] = {};
@@ -101,7 +106,7 @@ export function completedQuiz(attempt: QuizAttempt, request: QuizRequest, grade:
     correct += point;
     totals.set(question.component, counts);
   }
-  const components = learningComponents.flatMap(component => {
+  const components = allLearningComponents.flatMap(component => {
     const counts = totals.get(component);
     return counts ? [{ component, ...counts, percentage: percentage(counts.correct, counts.total) }] : [];
   });

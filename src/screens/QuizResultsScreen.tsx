@@ -1,3 +1,4 @@
+import { QuestionMedia } from '../components/QuestionMedia';
 import { Nebou, QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { Action, RewardLabel, SucreIcon, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
@@ -27,7 +28,7 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           const selected = result.answers[question.id];
           const correct = result.correctOptions[question.id];
           const wasCorrect = selected === correct;
-          const label = (id: string) => question.options.find(option => option.id === id)?.text;
+          const option = (id: string) => question.options.find(value => value.id === id);
           return (
             <View key={question.id} style={layout.diagnosticCard}>
               <View style={S.row}>
@@ -36,9 +37,12 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
                   {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
                 </Text>
               </View>
-              <Text style={layout.label}>{question.prompt}</Text>
-              <Text style={layout.body}>Tu respuesta · {label(selected)}</Text>
-              <Text style={layout.body}>Respuesta correcta · {label(correct)}</Text>
+              <Text style={layout.label}>{question.prompt || 'Observa la imagen.'}</Text>
+              <QuestionMedia paths={question.images} label="Enunciado" />
+              <Text style={layout.body}>Tu respuesta · {option(selected)?.text || 'Alternativa visual'}</Text>
+              <QuestionMedia paths={option(selected)?.images} label="Tu respuesta" />
+              <Text style={layout.body}>Respuesta correcta · {option(correct)?.text || 'Alternativa visual'}</Text>
+              <QuestionMedia paths={option(correct)?.images} label="Respuesta correcta" />
             </View>
           );
         }) : (
