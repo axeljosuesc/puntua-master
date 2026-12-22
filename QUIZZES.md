@@ -102,6 +102,6 @@ En Chrome con Supabase real, un Simulacro General de 12 aciertos sin artículos 
 
 Consulta [MISIONES.md](MISIONES.md) para el alcance y las pruebas pendientes.
 
-## Banco visual
+## Ampliación del banco de texto
 
-La migración incremental 15 prepara preguntas con imágenes en el enunciado y las alternativas, con rutas hash y claves conservadas en PostgreSQL. Los intentos anteriores de 12 preguntas mantienen su formato. Abstracto y la opción de 15 preguntas se controlan de manera separada en el servidor y siguen desactivados por defecto. La documentación de preparación y validación local está en BANCO_VISUAL_SONIDOS.md.
+La migración 15 corrige permisos directos del banco y la 16 prepara la importación privada de nuevas preguntas de texto con revisión académica. Se conservan las RPC vigentes, las 12 preguntas del Simulacro General y sus cuatro componentes. Las migraciones están pendientes de autorización de producción. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md).

@@ -1,5 +1,7 @@
 # Banco visual y sonidos de PUNTUA
 
+> Registro histórico del desarrollo visual conservado en la rama local feat/preguntas-visuales-futuro (d551a9e). El alcance vigente de feat/banco-visual-sonidos es exclusivamente el banco de texto y los sonidos. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md) para los resultados actualizados y las migraciones 15 y 16.
+
 Desarrollo en la rama local feat/banco-visual-sonidos, creada desde 1.0 (9cb60de). La aplicación estable continúa en su carpeta original. Se conserva Ocean Blue, la navegación, la economía y las ilustraciones del equipo.
 
 ## Fuentes y revisión académica

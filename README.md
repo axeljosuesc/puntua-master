@@ -83,6 +83,6 @@ Para probar, ejecuta `npx expo start --clear` y abre el QR con Expo Go compatibl
 
 Ejecuta `node --test tests/*.test.cjs` para las pruebas unitarias. Con PGlite externo disponible en `NODE_PATH`, ejecuta `node tests/avatar.postgres.cjs` y `node tests/progression.postgres.cjs`. La primera prueba simula las tablas de Storage y valida las políticas de aislamiento localmente.
 
-## Banco visual y audio
+## Banco de preguntas y audio
 
-La rama de desarrollo incorpora soporte para evaluaciones visuales, preparación privada del banco y sonidos mediante expo-audio. Consulta [BANCO_VISUAL_SONIDOS.md](BANCO_VISUAL_SONIDOS.md) para la revisión académica, instalación local de los recursos, pruebas y despliegue controlado.
+La ampliación preparada utiliza exclusivamente preguntas de texto de los cuatro componentes activos, con sonidos mediante expo-audio. Consulta [BANCO_PREGUNTAS.md](BANCO_PREGUNTAS.md) para la revisión académica, instalación local de los sonidos, pruebas y migraciones pendientes de autorización. El desarrollo visual permanece en la rama local feat/preguntas-visuales-futuro.
