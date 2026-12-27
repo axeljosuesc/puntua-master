@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { Action, RewardLabel, Progress, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useAuth } from '../auth/AuthProvider';
@@ -12,12 +12,20 @@ import { chestArtwork, indicators, missionBanner, quizArtwork } from '../compone
 import { nebou } from '../components/PrismaArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { interaction as haptic } from '../utils/interaction';
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
+import { prismaPalette } from '../theme/colors';
 import { components } from '../data/diagnosticComponents';
+
+const periodStyle = {
+  daily: { light: '#EAE1FA', dark: '#382A50', accent: prismaPalette.violet },
+  weekly: { light: '#F4E6CB', dark: '#423522', accent: '#F4C95D' },
+  special: { light: '#EAF1D4', dark: '#303B25', accent: prismaPalette.lime },
+} as const;
 
 const groups = [
   { id: 'daily', title: 'Diarias' },
   { id: 'weekly', title: 'Semanales' },
-  { id: 'special', title: 'Especial' },
+  { id: 'special', title: 'Especiales' },
 ] as const;
 
 function Countdown({ ends, server, syncedAt }: {
@@ -62,23 +70,50 @@ function MissionRow({ mission, claiming, onClaim }: {
   mission: ActiveMission; claiming?: string; onClaim: (id: string) => void;
 }) {
   const S = useVisualStyles();
-  const stateGoal = ['promotion','specialty','general'].includes(mission.metric);
+  const styles = useStyles();
+  const { colors, mode } = useTheme();
+  const palette = periodStyle[mission.kind];
+  const claimed = !!mission.claimedAt;
+  const status = claimed ? 'Reclamada' : mission.claimable ? 'Lista para reclamar'
+    : mission.completed ? 'Completada' : mission.progress > 0 ? 'En progreso' : 'Pendiente';
+  const stateGoal = ['promotion', 'specialty', 'general'].includes(mission.metric);
+  const percent = mission.goal > 0 ? Math.min(100, Math.max(0, Math.round(100 * mission.progress / mission.goal))) : 0;
+
   return (
-    <View style={[S.panel, { gap: 5 }]}>
-      <View style={S.row}>
-        <Image source={missionImage(mission)} resizeMode="contain" accessible={false} style={{ width: 48, height: 48 }} />
-        <View style={S.flex}>
-          <Text style={S.strong}>{mission.title}</Text>
-          <RewardLabel reward={mission.reward} claimed={!!mission.claimedAt} card />
+    <View style={[S.panel, styles.missionCard]}>
+      <View style={styles.cardTop}>
+        <View style={[styles.illustration, { backgroundColor: palette[mode] }]}>
+          <Image source={missionImage(mission)} resizeMode="contain" accessible={false} style={styles.cardArt} />
+        </View>
+        <View style={[S.flex, styles.cardCopy]}>
+          <Text style={[S.small, styles.status, {
+            backgroundColor: mission.completed || claimed ? colors.successSurface : colors.surfaceSecondary,
+            color: mission.completed || claimed ? colors.success : colors.textSecondary,
+          }]}>{status}</Text>
+          <Text accessibilityRole="header" style={S.heading}>{mission.title}</Text>
         </View>
       </View>
-      {!stateGoal && <Progress value={100 * mission.progress / mission.goal} />}
-      {mission.metric === 'balance' && components.map(c => <Text key={c.id} style={S.small}>
-        {c.label}  {mission.components[c.id] ?? 0}/{mission.goal}
-      </Text>)}
-      <Text style={S.small}>{stateGoal ? (mission.completed ? 'Objetivo cumplido' : 'Objetivo pendiente')
-        : mission.progress + '/' + mission.goal + (mission.completed && !mission.claimable && !mission.claimedAt ? ' Completada' : '')}</Text>
-      {mission.claimable && <Action label={claiming === mission.id ? 'RECLAMANDO…' : 'RECLAMAR'}
+      {stateGoal
+        ? <Text style={S.small}>{mission.completed ? 'Objetivo cumplido' : 'Objetivo pendiente'}</Text>
+        : <View style={styles.progressBlock}>
+            <View style={styles.progressLabels}>
+              <Text style={S.small}>{mission.progress} de {mission.goal}</Text>
+              <Text style={S.strong}>{percent}%</Text>
+            </View>
+            <Progress value={percent} color={mode === 'dark' ? palette.accent : colors.focus} />
+          </View>}
+      {mission.metric === 'balance' && <View style={styles.componentList}>
+        {components.map(c => <View key={c.id} style={styles.progressLabels}>
+          <Text style={[S.small, S.flex]}>{c.label}</Text>
+          <Text style={S.small}>{mission.components[c.id] ?? 0}/{mission.goal}</Text>
+        </View>)}
+      </View>}
+      <View style={[styles.reward, { backgroundColor: palette[mode] }]}>
+        <Text style={S.strong}>Recompensa</Text>
+        <RewardLabel reward={mission.reward} card claimed={claimed} />
+      </View>
+      {mission.claimable && <Action label={claiming === mission.id ? 'Reclamando…' : 'Reclamar recompensa'}
+        accessibilityLabel={claiming === mission.id ? 'Reclamando recompensa' : `Reclamar recompensa de ${mission.title}`}
         disabled={!!claiming} tactile={false} onPress={() => onClaim(mission.id)} />}
     </View>
   );
@@ -86,6 +121,8 @@ function MissionRow({ mission, claiming, onClaim }: {
 
 export default function MisionesScreen() {
   const S = useVisualStyles();
+  const styles = useStyles();
+  const { mode } = useTheme();
   const account = useAuth().session?.user.id;
   const { state, syncedAt, failed, refresh, claim } = useMissions();
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
@@ -95,6 +132,12 @@ export default function MisionesScreen() {
   const [message, setMessage] = useState('');
   const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof claimMissionReward>>>();
   const [opening, setOpening] = useState(false);
+  const [period, setPeriod] = useState<(typeof groups)[number]['id'] | 'pending'>('daily');
+  const list = period === 'pending' ? state?.pendingRewards ?? [] : state?.missions.filter(m => m.kind === period) ?? [];
+  const selectedPeriod = period === 'pending' && !list.length ? 'daily' : period;
+  const activeGroup = groups.find(entry => entry.id === selectedPeriod);
+  const visibleMissions = selectedPeriod === period ? list : state?.missions.filter(m => m.kind === selectedPeriod) ?? [];
+  const finished = visibleMissions.filter(mission => mission.completed || mission.claimedAt).length;
 
   async function claimReward(id: string) {
     if (busy.current) return;
@@ -140,30 +183,56 @@ export default function MisionesScreen() {
   }, [account, reload]));
   return (
     <VisualPage title="Misiones">
-      <Image source={missionBanner} resizeMode="contain" accessible={false} style={{ width: '100%', height: 100 }} />
+      <View style={styles.hero}>
+        <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>Misiones</Text>
+        <Image source={missionBanner} resizeMode="contain" accessible={false} style={styles.heroArt} />
+      </View>
       {!!message && <Text accessibilityRole="alert" style={S.body}>{message}</Text>}
-      {!account && <Text style={S.body}>Inicia sesión para guardar tus misiones, rachas y recompensas.</Text>}
       {account && !state && !failed && <Text style={S.body}>Consultando misiones…</Text>}
       {failed && <><Text accessibilityRole="alert" style={S.body}>No se pudieron actualizar tus misiones.</Text>
         <Action label="Reintentar" onPress={reload} /></>}
-      {state && groups.map(group => {
-        const list = state.missions.filter(m => m.kind === group.id);
-        return (
-          <View key={group.id} style={{ gap: 6 }}>
-            <Section title={group.title} />
-            {group.id === 'special' ? <Text style={S.small}>Completala para otra misión especial</Text>
-              : <Countdown ends={group.id === 'daily' ? state.dailyEnds : state.weeklyEnds}
-                  server={state.serverTime} syncedAt={syncedAt} />}
-            {list.map(mission => <MissionRow key={mission.id} mission={mission} claiming={claiming} onClaim={id => void claimReward(id)} />)}
-            {list.length === 0 && <Text style={S.small}>{group.id === 'special' && state.specialRemaining === 0
-              ? 'Completaste todas las misiones especiales.' : 'Por ahora no hay misiones disponibles.'}</Text>}
+      {(state || !account) && (
+        <View style={styles.selector}>
+          {groups.map(entry => (
+            <Action key={entry.id} label={entry.title} expand selected={selectedPeriod === entry.id}
+              onPress={() => setPeriod(entry.id)} />
+          ))}
+          {!!state?.pendingRewards?.length && (
+            <Action label="Pendientes" expand selected={selectedPeriod === 'pending'}
+              onPress={() => setPeriod('pending')} />
+          )}
+        </View>
+      )}
+      {!account && !state && activeGroup && <View style={S.panel}>
+        <Section title={activeGroup.title} />
+        <Text style={S.body}>Las misiones, rachas y recompensas se guardan en tu cuenta.</Text>
+      </View>}
+      {state && <View style={styles.group}>
+        <View style={[styles.groupHeading, {
+          backgroundColor: periodStyle[activeGroup?.id ?? 'special'][mode],
+        }]}>
+          <View style={styles.progressLabels}>
+            <Section title={activeGroup?.title ?? 'Recompensas pendientes'} />
+            {!!visibleMissions.length && <Text style={S.small}>
+              {selectedPeriod === 'pending' ? visibleMissions.length + ' por reclamar'
+                : `${finished} de ${visibleMissions.length} completadas`}
+            </Text>}
           </View>
-        );
-      })}
-      {!!state?.pendingRewards?.length && <View style={{ gap: 6 }}>
-        <Section title="Recompensas pendientes" />
-        {state.pendingRewards.map(mission => <MissionRow key={mission.id} mission={mission} claiming={claiming}
-          onClaim={id => void claimReward(id)} />)}
+          {selectedPeriod === 'special' && !!state.specialRemaining && (
+            <Text style={S.small}>Completa la misión para desbloquear la siguiente.</Text>
+          )}
+          {(selectedPeriod === 'daily' || selectedPeriod === 'weekly') && (
+            <Countdown ends={selectedPeriod === 'daily' ? state.dailyEnds : state.weeklyEnds}
+              server={state.serverTime} syncedAt={syncedAt} />
+          )}
+        </View>
+        {visibleMissions.map(mission => (
+          <MissionRow key={mission.id} mission={mission} claiming={claiming} onClaim={id => void claimReward(id)} />
+        ))}
+        {!visibleMissions.length && <Text style={S.small}>
+          {selectedPeriod === 'special' && state.specialRemaining === 0
+            ? 'Completaste todas las misiones especiales.' : 'Por ahora no hay misiones disponibles.'}
+        </Text>}
       </View>}
       {receipt && <VisualModal title="¡Recompensa obtenida!" visible onClose={() => { if (!opening) setReceipt(undefined); }}
         actions={<View style={{ gap: 6 }}>
@@ -182,7 +251,7 @@ export default function MisionesScreen() {
           && <Text style={S.small}>Termina la apertura pendiente en Tienda para abrir otro cofre.</Text>}
         {!!message && <Text accessibilityRole="alert" style={S.body}>{message}</Text>}
       </VisualModal>}
-      {state?.lastSpecial && <View style={S.panel}>
+      {selectedPeriod === 'special' && state?.lastSpecial && <View style={S.panel}>
         <Text style={S.strong}>Última misión especial completada</Text>
         <Text style={S.body}>{state.lastSpecial.title}</Text>
         <RewardLabel reward={state.lastSpecial.reward} />
@@ -190,3 +259,23 @@ export default function MisionesScreen() {
     </VisualPage>
   );
 }
+
+const useStyles = themedStyles(() => StyleSheet.create({
+  hero: { borderRadius: 24, backgroundColor: prismaPalette.obsidian, padding: 16,
+    alignItems: 'center', gap: 8 },
+  heroTitle: { color: prismaPalette.crystal, textAlign: 'center' },
+  heroArt: { width: '100%', height: 148 },
+  group: { gap: 12 },
+  selector: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  groupHeading: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
+  missionCard: { gap: 12, padding: 14 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  illustration: { width: 88, height: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  cardArt: { width: 78, height: 78 },
+  cardCopy: { gap: 5 },
+  status: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  progressBlock: { gap: 5 },
+  progressLabels: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  componentList: { gap: 4 },
+  reward: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
+}));

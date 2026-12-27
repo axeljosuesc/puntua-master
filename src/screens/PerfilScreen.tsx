@@ -1,11 +1,12 @@
 import { ProfileAvatar } from '../components/ProfileAvatar';
-import { useTheme } from '../theme/ThemeProvider';
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useMissions } from '../context/MissionProvider';
 import { useCallback, useState } from 'react';
-import { Image, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Image, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthProvider';
 import { baseProfile, loadProfile } from '../data/puntuaVisualProfile';
+import { prismaPalette } from '../theme/colors';
 import { rankArtwork } from '../components/AcademicArtwork';
 import { componentXp, generalRank, loadLearningProgress, xpRank, xpRanks, type LearningProgress } from '../data/learningProgress';
 import { ranks, subjects } from '../data/puntuaVisualMock';
@@ -19,13 +20,15 @@ function ProfileContent({ account, selection }: {
 }) {
   const S = useVisualStyles();
   const { colors } = useTheme();
+  const styles = useStyles();
   const [profile, setProfile] = useState<ProfileView>(() => baseProfile(account));
   const { state: missions, busy: loadingMissions, failed: missionsFailed, refresh: refreshMissions } = useMissions();
   const [progress, setProgress] = useState<LearningProgress>();
   const [loading, setLoading] = useState(true);
   const [showRanks, setShowRanks] = useState(false);
+  const [section, setSection] = useState<'summary' | 'performance'>('summary');
   const { width, fontScale } = useWindowDimensions();
-  const compact = width / fontScale >= 345;
+  const split = width / fontScale >= 315;
   const { id, name, email, createdAt } = account ?? {};
 
   useFocusEffect(useCallback(() => {
@@ -51,33 +54,53 @@ function ProfileContent({ account, selection }: {
 
   return (
     <VisualPage title="Perfil">
-      <View style={[S.panel, S.row]}>
+      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>Perfil</Text>
+      <View style={S.row}>
+        <Action label="Resumen" selected={section === 'summary'} expand onPress={() => setSection('summary')} />
+        <Action label="Rendimiento" selected={section === 'performance'} expand onPress={() => setSection('performance')} />
+      </View>
+      {section === 'summary' && <>
+      <View style={[S.panel, split && S.row]}>
         <ProfileAvatar key={id} userId={id} initials={initials} />
-        <View style={[S.flex, { gap: 3 }]}>
-          <Text style={S.title}>{profile.name}</Text>
+        <View style={[styles.details, split && S.flex]}>
+          <Text style={S.heading}>{profile.name}</Text>
           {!profile.guest && <Text style={S.small}>{profile.email ?? 'Correo no disponible'}</Text>}
           <View style={S.row}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: subject.color }} />
             <Text style={[S.small, S.flex]}>Área de conocimiento: {subject.title}{selection.source === 'cache' ? ' · Copia local' : ''}</Text>
           </View>
           <Text style={S.small}>{date}</Text>
-          <Text style={S.small}>XP TOTAL: {xp} </Text>
         </View>
       </View>
 
-      <View style={[S.panel, S.row, { borderLeftWidth: 3, borderColor: colors.focus }]}>
-        <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={{ width: 58, height: 58 }} />
-        <View style={S.flex}>
-          <Text style={S.small}>Rango general</Text>
-          <Text style={S.strong}>{progress ? rank.code + ' - ' + rank.name : 'Consultando rango…'}</Text>
-         
-          
+      <View style={[styles.rank, split && S.row]}>
+        {progress && <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={styles.rankArt} />}
+        <View style={[styles.details, split && S.flex]}>
+          <Text style={[S.small, styles.rankLabel]}>Rango general</Text>
+          <Text style={[S.heading, styles.rankTitle]}>{progress ? `${rank.code} · ${rank.name}`
+            : loading ? 'Consultando rango…' : 'Rango no disponible'}</Text>
+          {progress && <Text style={[S.strong, styles.rankLabel]}>{xp.toLocaleString('es-EC')} XP total</Text>}
+          <Action label="Ver rangos" secondary onPress={() => setShowRanks(true)} />
         </View>
-        <Action label="?" onPress={() => setShowRanks(true)} />
       </View>
 
       {!!profile.notice && !loading && <Text style={S.small}>{profile.notice}</Text>}
-      <View style={{ gap: 3 }}>
+      {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
+        <Text accessibilityRole="header" style={[S.heading, { color: colors.streak }]}>Racha de estudio</Text>
+        {missions ? <>
+          <Text style={S.title}>{missions.streak.current} días</Text>
+          <Text style={S.small}>{missions.streak.protectedDays} días protegidos</Text>
+          {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
+          <View style={S.row}>
+            <Text style={[S.body, S.flex]}>Protección automática</Text>
+            <Switch trackColor={{ false: colors.controlBorder, true: colors.primary }} accessibilityLabel="Protección automática" disabled={loadingMissions} value={missions.streak.automatic}
+              onValueChange={enabled => { void refreshMissions(enabled); }} />
+          </View>
+        </> : <Text style={S.small}>{missionsFailed ? 'Racha no disponible' : 'Consultando racha…'}</Text>}
+        {missionsFailed && <Action label="Reintentar racha" secondary onPress={() => void refreshMissions()} />}
+      </View>}
+      </>}
+      {section === 'performance' && <View style={{ gap: 8 }}>
         <Section title="Rendimiento por componente" />
         {subjects.map(component => {
           const result = results?.find(value => value.subject === component.id);
@@ -85,39 +108,26 @@ function ProfileContent({ account, selection }: {
           const current = ranks[xpRank(score?.xp ?? 0).name];
           const performance = score?.total ? Math.round(score.correct*100/score.total) : result?.percentage;
           return (
-            <View key={component.id} style={[S.panel, { paddingVertical: 4, gap: 2,
-              borderLeftWidth: 3, borderColor: component.color }]}>
+            <View key={component.id} style={[S.panel, { gap: 2, paddingVertical: 6,
+              borderLeftWidth: 3, borderLeftColor: component.color }]}>
               <View style={S.row}>
                 <Image source={rankArtwork[current.name]} resizeMode="contain" accessible={false}
-                  style={{ width: 28, height: 28 }} />
+                  style={{ width: 42, height: 42 }} />
                 <View style={[S.flex, { gap: 2 }]}>
-                  <View style={compact ? [S.row, { flexWrap: 'wrap', gap: 3 }] : undefined}>
-                    <Text style={[S.strong, compact && { flexGrow: 1 }]}>{component.title}</Text>
-                    <Text style={S.small}>{progress ? `${score?.xp ?? 0} XP / ${current.name}` : 'Consultando XP'}  
+                  <Text style={S.strong}>{component.title}</Text>
+                  <Text style={S.small}>
+                    {performance === undefined ? 'Sin resultados' : `Aciertos ${performance}%`}
+                    {' · '}{progress ? `${score?.xp ?? 0} XP · ${current.name}`
+                      : loading ? 'Consultando XP…' : 'XP no disponible'}
                   </Text>
-                  </View>
-                  <Progress value={performance} color={component.color} />
+                  {performance !== undefined && <Progress value={performance} color={component.color} />}
                 </View>
               </View>
             </View>
           );
         })}
-      </View>
-
-      {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
-        <Text accessibilityRole="header" style={[S.heading, { color: colors.streak }]}>Racha de estudio</Text>
-        {missions ? <>
-          <Text style={S.body}>ACTUAL: {missions.streak.current} Días </Text>
-          <Text style={S.small}> {missions.streak.protectedDays} días protegidos</Text>
-          {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
-          <View style={S.row}>
-            <Text style={[S.body, S.flex]}>Protección automática</Text>
-            <Switch trackColor={{ false: colors.controlBorder, true: colors.primary }} accessibilityLabel="Protección automática" disabled={loadingMissions} value={missions.streak.automatic}
-              onValueChange={enabled => { void refreshMissions(enabled); }} />
-          </View>
-        </> : <Text style={S.small}>Consultando racha…</Text>}
-        {missionsFailed && <Action label="Reintentar racha" secondary onPress={() => void refreshMissions()} />}
       </View>}
+
       <VisualModal title="Rangos de PUNTUA" visible={showRanks} onClose={() => setShowRanks(false)}>
 
         {xpRanks.map(({ name, minimum }) => {
@@ -155,3 +165,11 @@ export default function PerfilScreen({ selection }: {
   } : undefined;
   return <ProfileContent key={account?.id ?? 'guest'} account={account} selection={selection} />;
 }
+
+const useStyles = themedStyles(() => StyleSheet.create({
+  details: { gap: 6 },
+  rank: { backgroundColor: prismaPalette.obsidian, borderRadius: 24, padding: 16, gap: 14 },
+  rankArt: { width: 88, height: 88, alignSelf: 'center' },
+  rankLabel: { color: prismaPalette.lavender },
+  rankTitle: { color: prismaPalette.lime },
+}));

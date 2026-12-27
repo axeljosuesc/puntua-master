@@ -1,5 +1,10 @@
 export type ThemeMode = 'light' | 'dark';
 
+export const prismaPalette = {
+  obsidian: '#19171F', violet: '#A98AF8', lime: '#DFFF78',
+  lavender: '#E4DFEC', crystal: '#F9F8FC',
+} as const;
+
 const shared = {
   institutional: '#0EA5E9', deepBlue: '#0369A1', accent: '#BAE6FD',
   cream: '#FFF3E6', plumage: '#A26845', gold: '#F4C95D', rewardIcon: '#1F2A37',
@@ -24,23 +29,27 @@ export type ThemeColors = typeof shared & {
 
 export const oceanBlue: Readonly<Record<ThemeMode, ThemeColors>> = {
   dark: {
-    ...shared, background: '#1F2A37', surface: '#293E4D', surfaceElevated: '#344B5C', surfaceSecondary: '#344B5C',
-    primary: '#0EA5E9', primaryPressed: '#38BDF8', primaryText: '#1F2A37', accentText: '#BAE6FD', focus: '#38BDF8',
-    textPrimary: '#F0F9FF', textSecondary: '#BAE6FD', textMuted: '#A8C2D3',
-    border: '#40596B', divider: '#40596B', controlBorder: '#7C9BAD',
-    navigationBackground: '#192532', navigationActive: '#0EA5E9', navigationActiveText: '#1F2A37', navigationInactive: '#A8C2D3',
-    success: '#86EFAC', successSurface: '#214332', error: '#FCA5A5', errorSurface: '#4B3038',
-    warning: '#F4C95D', reward: '#F4C95D', streak: '#FDBA74', overlay: '#101C27CC',
-    disabled: '#40596B', disabledText: '#D6EAF5', options: ['#453A58', '#304B3D', '#503C34', '#30475E'],
+    ...shared, background: prismaPalette.obsidian, surface: '#24212D', surfaceElevated: '#302C3B', surfaceSecondary: '#322B40',
+    primary: prismaPalette.lime, primaryPressed: '#CDE965', primaryText: prismaPalette.obsidian,
+    accentText: '#D7C6FF', focus: prismaPalette.violet,
+    textPrimary: prismaPalette.crystal, textSecondary: prismaPalette.lavender, textMuted: '#C2B8CD',
+    border: '#474052', divider: '#474052', controlBorder: '#8C8199',
+    navigationBackground: '#24212D', navigationActive: prismaPalette.lime, navigationActiveText: prismaPalette.obsidian,
+    navigationInactive: prismaPalette.lavender,
+    success: '#A3E9BB', successSurface: '#233D32', error: '#FFB1BA', errorSurface: '#482B36',
+    warning: '#F4C95D', reward: '#F4C95D', streak: '#FDBA74', overlay: '#100E16CC',
+    disabled: '#474052', disabledText: '#DDD4E7', options: ['#453A58', '#304B3D', '#503C34', '#30475E'],
   },
   light: {
-    ...shared, background: '#F0F9FF', surface: '#FFFFFF', surfaceElevated: '#FFFFFF', surfaceSecondary: '#E0F2FE',
-    primary: '#0369A1', primaryPressed: '#075985', primaryText: '#FFFFFF', accentText: '#0369A1', focus: '#0369A1',
-    textPrimary: '#1F2A37', textSecondary: '#47677D', textMuted: '#52697A',
-    border: '#D6EAF5', divider: '#D6EAF5', controlBorder: '#728A9B',
-    navigationBackground: '#FFFFFF', navigationActive: '#0369A1', navigationActiveText: '#FFFFFF', navigationInactive: '#47677D',
-    success: '#166534', successSurface: '#E3F5EA', error: '#B91C1C', errorSurface: '#FBE7EC',
-    warning: '#946200', reward: '#946200', streak: '#9A3412', overlay: '#1F2A3799',
-    disabled: '#D6EAF5', disabledText: '#47677D', options: ['#E6D9F7', '#DCEAD9', '#F6DCCF', '#D8E4F4'],
+    ...shared, background: prismaPalette.crystal, surface: '#FFFFFF', surfaceElevated: '#FFFFFF',
+    surfaceSecondary: prismaPalette.lavender, primary: prismaPalette.lime, primaryPressed: '#CDE965',
+    primaryText: prismaPalette.obsidian, accentText: '#503489', focus: '#6544A3',
+    textPrimary: prismaPalette.obsidian, textSecondary: '#4E4559', textMuted: '#594F65',
+    border: '#DAD2E2', divider: prismaPalette.lavender, controlBorder: '#796D87',
+    navigationBackground: '#FFFFFF', navigationActive: prismaPalette.lime, navigationActiveText: prismaPalette.obsidian,
+    navigationInactive: '#594F65',
+    success: '#14532D', successSurface: '#E3F5EA', error: '#941A2A', errorSurface: '#FBE7EC',
+    warning: '#694500', reward: '#694500', streak: '#832C13', overlay: '#19171F99',
+    disabled: prismaPalette.lavender, disabledText: '#594F65', options: ['#E6D9F7', '#DCEAD9', '#F6DCCF', '#D8E4F4'],
   },
 };

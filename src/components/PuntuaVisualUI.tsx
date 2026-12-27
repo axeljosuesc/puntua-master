@@ -4,7 +4,7 @@ import { logo } from './PrismaArtwork';
 import { missionRewardLabel, type MissionReward } from '../data/missions';
 import { chestArtwork, indicators, settingsArtwork, tabArtwork } from './GameArtwork';
 import { useMissions } from '../context/MissionProvider';
-import type { ThemeColors } from '../theme/colors';
+import { type ThemeColors } from '../theme/colors';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { interaction as haptic } from '../utils/interaction';
 import { useContext, useState, type ReactNode } from 'react';
@@ -18,18 +18,18 @@ import type { VisualRoutes } from '../navigation/PuntuaVisualNavigator';
 
 export const createVisualStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
+  content: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1, minWidth: 0 },
-  title: { color: colors.textPrimary, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26 },
-  heading: { color: colors.accentText, fontFamily: fonts.heading, fontSize: 14, lineHeight: 19 },
-  body: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 14, lineHeight: 19 },
-  small: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
-  strong: { color: colors.textPrimary, fontFamily: fonts.strong, fontSize: 13, lineHeight: 17 },
-  panel: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 10, padding: 8, gap: 4 },
-  button: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8,
-    paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.primary },
-  buttonText: { color: colors.primaryText, fontFamily: fonts.strong, fontSize: 12, lineHeight: 16, textAlign: 'center' },
+  title: { color: colors.textPrimary, fontFamily: fonts.heading, fontSize: 30, lineHeight: 38, letterSpacing: -0.8 },
+  heading: { color: colors.accentText, fontFamily: fonts.heading, fontSize: 19, lineHeight: 26 },
+  body: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
+  small: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
+  strong: { color: colors.textPrimary, fontFamily: fonts.strong, fontSize: 15, lineHeight: 21 },
+  panel: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8 },
+  button: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14,
+    paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.primary },
+  buttonText: { color: colors.primaryText, fontFamily: fonts.strong, fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });
 export const useVisualStyles = themedStyles(createVisualStyles);
 
@@ -62,7 +62,7 @@ export function Progress({ value, color }: { value?: number; color?: string }) {
     <View accessibilityRole={value === undefined ? undefined : 'progressbar'}
       aria-valuenow={value === undefined ? undefined : progress}
       accessibilityValue={value === undefined ? undefined : { min: 0, max: 100, now: progress }}
-      style={{ height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
+      style={{ height: 7, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' }}>
       <View style={{ height: '100%', backgroundColor: color ?? colors.primary, width: `${progress}%` }} />
     </View>
   );
@@ -106,7 +106,7 @@ export function PuntuaHeader({ title }: { title?: string }) {
   const close = () => setSettings(undefined);
   const confirming = settings === 'exit';
   return (
-    <View style={[S.row, { paddingLeft: compact ? 8 : 12, paddingRight: 6, paddingVertical: 3, gap: compact ? 5 : 10, flexWrap: 'wrap' }]}>
+    <View style={[S.row, { paddingLeft: compact ? 8 : 12, paddingRight: 6, paddingVertical: 6, borderBottomWidth: 1, borderColor: colors.border, gap: compact ? 5 : 10, flexWrap: 'wrap' }]}>
       <Image source={logo} resizeMode="contain" accessible accessibilityLabel={title ? 'Puntúa, ' + title : 'Puntúa'}
         style={{ flexBasis: 58, flexGrow: 1, maxWidth: 108, height: 36, marginRight: 'auto', borderRadius: 6 }} />
       <View accessible accessibilityLabel={state ? `${balance} sucres` : failed ? 'Saldo no disponible' : 'Cargando saldo'}
@@ -122,7 +122,7 @@ export function PuntuaHeader({ title }: { title?: string }) {
       <Pressable accessibilityRole="button" accessibilityLabel="Configuración"
         onPress={() => { void haptic(); setSettings('menu'); }}
         style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
-          borderRadius: 22, backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' })}>
+          borderRadius: 22, overflow: 'hidden', backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' })}>
         {/* El engranaje ocupa aproximadamente un tercio del ancho del PNG. */}
         <Image source={settingsArtwork} resizeMode="contain" accessible={false} pointerEvents="none"
           style={{ width: size * 3, height: size * 2 }} />
@@ -143,22 +143,26 @@ export function PuntuaHeader({ title }: { title?: string }) {
 }
 
 const tabs = [
-  ['Libro', 'LIBRO'], ['Misiones', 'MISIONES'], ['Tienda', 'TIENDA'], ['Perfil', 'PERFIL'],
+  ['Libro', 'Libros'], ['Misiones', 'Misiones'], ['Tienda', 'Tienda'], ['Perfil', 'Perfil'],
 ] as const satisfies readonly (readonly [keyof VisualRoutes, string])[];
 
 export function BottomNav({ active, onSelect }: { active: string; onSelect: (name: keyof VisualRoutes) => void }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderColor: colors.border,
-      padding: 4, backgroundColor: colors.navigationBackground }}>
+      paddingHorizontal: 8, paddingVertical: 4, gap: 4, backgroundColor: colors.navigationBackground }}>
       {tabs.map(([name, label]) => {
         const selected = active === name;
         return (
           <Pressable key={name} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
             onPress={() => { if (!selected) { void haptic(); onSelect(name); } }}
-            style={{ flex: 1, minHeight: 48, borderTopWidth: 2, borderTopColor: selected ? colors.navigationActive : 'transparent', justifyContent: 'center', alignItems: 'center' }}>
+            style={({ pressed }) => ({ flex: 1, minWidth: 48, minHeight: 54, paddingVertical: 3, borderRadius: 14,
+              backgroundColor: selected ? colors.navigationActive : pressed ? colors.surfaceSecondary : 'transparent',
+              justifyContent: 'center', alignItems: 'center' })}>
             <Image source={tabArtwork[name]} resizeMode="contain" accessible={false}
-              style={{ width: 60, height: 44, tintColor: selected ? colors.navigationActive : colors.navigationInactive }} />
+              style={{ width: 44, height: 34, tintColor: selected ? colors.navigationActiveText : colors.navigationInactive }} />
+            <Text style={{ fontFamily: fonts.strong, fontSize: 11, textAlign: 'center',
+              color: selected ? colors.navigationActiveText : colors.navigationInactive }}>{label}</Text>
           </Pressable>
         );
       })}
@@ -171,6 +175,7 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
 }) {
   const S = useVisualStyles();
   const { mode } = useTheme();
+  const { height } = useWindowDimensions();
   const [available, setAvailable] = useState(0);
   const [content, setContent] = useState(0);
   return (
@@ -180,7 +185,7 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
       <ScrollView style={S.flex} scrollEnabled={content > available + 1}
         onLayout={event => setAvailable(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, height) => setContent(height)}
-        contentContainerStyle={[S.content, centered && { flexGrow: 1, justifyContent: 'center' }]}>
+        contentContainerStyle={[S.content, height < 780 && { gap: 10, paddingTop: 10, paddingBottom: 12 }, centered && { flexGrow: 1, justifyContent: 'center' }]}>
         {children}
       </ScrollView>
     </SafeAreaView>
