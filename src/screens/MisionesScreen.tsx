@@ -25,7 +25,7 @@ const periodStyle = {
 const groups = [
   { id: 'daily', title: 'Diarias' },
   { id: 'weekly', title: 'Semanales' },
-  { id: 'special', title: 'Especiales' },
+  { id: 'special', title: 'Especial' },
 ] as const;
 
 function Countdown({ ends, server, syncedAt }: {
@@ -183,7 +183,7 @@ export default function MisionesScreen() {
   return (
     <VisualPage title="Misiones">
       <View style={styles.hero}>
-        <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>Misiones</Text>
+        <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>MISIONES</Text>
         <Image source={missionBanner} resizeMode="contain" accessible={false} style={styles.heroArt} />
       </View>
       {!!message && <Text accessibilityRole="alert" style={S.body}>{message}</Text>}
@@ -212,7 +212,7 @@ export default function MisionesScreen() {
         }]}>
           {selectedPeriod === 'pending' && <Text style={S.small}>{visibleMissions.length} por reclamar</Text>}
           {selectedPeriod === 'special' && !!state.specialRemaining && (
-            <Text style={S.small}>Completa la misión para desbloquear la siguiente.</Text>
+            <Text style={S.small}>Completa la misión para desbloquear la siguiente misión especial.</Text>
           )}
           {(selectedPeriod === 'daily' || selectedPeriod === 'weekly') && (
             <Countdown ends={selectedPeriod === 'daily' ? state.dailyEnds : state.weeklyEnds}

@@ -87,7 +87,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
 
   return (
     <VisualPage title="Libros">
-      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>Libros</Text>
+      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>LIBROS</Text>
       <View style={[S.panel, styles.book, split && S.row, surface && { backgroundColor: surface }, subject && { borderColor: subject.color }]}>
         {artwork && (
           <Image source={artwork} resizeMode="contain"
@@ -108,7 +108,6 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
           {cover ? <Action label="Empezar" onPress={() => goTo(0)} />
             : <Action label={abstract ? 'Razonamiento Abstracto no disponible' : 'Empezar'}
                 disabled={abstract || (weaknessPage && !component)} onPress={start} />}
-          {!cover && <Action label="Volver a la portada" secondary onPress={() => goTo(-1)} />}
         </View>
       </View>
       <Section title="Modos de práctica" />
@@ -117,7 +116,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
           <Action key={mode} label={mode} selected={index === next} onPress={() => goTo(next)} />
         ))}
       </View>
-      <Text style={S.small}>Razonamiento Abstracto estará disponible próximamente.</Text>
+      <Text style={S.small}>Razonamiento Abstracto estará disponible próximamente cuando el Lucero haga la tesis</Text>
     </VisualPage>
   );
 }

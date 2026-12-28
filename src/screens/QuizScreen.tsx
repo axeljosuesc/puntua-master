@@ -190,6 +190,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
               <ActivityIndicator color={colors.accentText} />
               <Text style={layout.body}>{attempt ? 'Validando y guardando el resultado…' : 'Cargando preguntas…'}</Text>
             </View>}
+            
             {userId && booster === undefined && (
               <View style={[layout.diagnosticCard, styles.boosterPanel]}>
                 <View style={styles.boosterArt}>
@@ -200,15 +201,15 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                 </Text>
                 <View style={styles.boosterRow}>
                   <View style={styles.boosterChoice}>
-                    <Action label="Sin potenciador" accessibilityLabel="Continuar o reanudar sin potenciador"
+                    <Action label="No" accessibilityLabel="Continuar o reanudar sin potenciador"
                       secondary tactile={false} onPress={() => { void haptic('selection'); setBooster(1); }} />
                   </View>
                   {boosters.map(([item, multiplier]) => {
                     const quantity = economy.state?.inventory[item];
                     return (
                       <View key={item} style={styles.boosterChoice}>
-                        <View style={styles.boosterArt}><ItemBadge item={item} /></View>
-                        <Action label={`XP ×${multiplier} (${quantity ?? '—'})`}
+                      
+                        <Action label={`×${multiplier} (${quantity ?? '—'})`}
                           accessibilityLabel={`Potenciador de XP por ${multiplier}, ${quantity ?? 'cantidad sin cargar'} disponibles`}
                           disabled={!quantity} tactile={false}
                           onPress={() => { void haptic('selection'); setBooster(multiplier); }} />
@@ -233,9 +234,11 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   <Text style={layout.label}>{question.prompt}</Text>
                 </View>
                 {!!userId && !!attempt?.booster && <View style={styles.metadata}>
-                  <Text style={layout.caption}>XP ×{attempt.booster}</Text>
-                  {(['fifty_fifty','skip_question'] as const).map(item => <View key={item} style={S.row}><ItemBadge item={item} /><Action secondary
-                    label={(item === 'fifty_fifty' ? '50/50' : 'Saltar') + ' · ' + (economy.state?.inventory[item] ?? 0)}
+                  
+                  {(['fifty_fifty','skip_question'] as const).map(item => 
+                  <View key={item} style={S.row}> 
+                   <Action secondary
+                    label={(item === 'fifty_fifty' ? '50/50' : 'Saltar') + ' (' + (economy.state?.inventory[item] ?? 0)+')'}
                     disabled={busy || !!feedback || !!attempt.assistance?.[question.id] || !economy.state?.inventory[item]}
                     tactile={false} onPress={() => assist(item)} /></View>)}
                 </View>}
@@ -281,9 +284,9 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           {!!attempt?.booster && <Action label="ABANDONAR INTENTO" secondary onPress={() => {
             void run(async () => { await abandonQuiz(attempt.id); economy.retry(); setExit(confirmExit); setConfirmExit(undefined); });
           }} />}
-          <Action label="SALIR" secondary onPress={() => { setExit(confirmExit); setConfirmExit(undefined); }} />
+   
         </>}>
-        <Text style={S.body}>Tu evaluación todavía no ha terminado. Puedes retomarla desde el Libro.</Text>
+        <Text style={S.body}>Perderás el progreso de la lección</Text>
       </VisualModal>}
     </SafeAreaView>
   );

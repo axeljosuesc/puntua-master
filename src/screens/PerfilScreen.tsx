@@ -51,10 +51,12 @@ function ProfileContent({ account, selection }: {
   const since = profile.createdAt && Number.isFinite(Date.parse(profile.createdAt))
     ? new Date(profile.createdAt).toLocaleDateString('es-EC') : null;
   const date = profile.guest ? 'Modo invitado' : since ? `Miembro desde: ${since}` : 'Fecha de registro no disponible';
+  
+  
 
   return (
     <VisualPage title="Perfil">
-      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>Perfil</Text>
+      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>PERFIL</Text>
       <View style={S.row}>
         <Action label="Resumen" selected={section === 'summary'} expand onPress={() => setSection('summary')} />
         <Action label="Rendimiento" selected={section === 'performance'} expand onPress={() => setSection('performance')} />
@@ -77,9 +79,9 @@ function ProfileContent({ account, selection }: {
         {progress && <Image source={rankArtwork[rank.name]} resizeMode="contain" accessible={false} style={styles.rankArt} />}
         <View style={[styles.details, split && S.flex]}>
           <Text style={[S.small, styles.rankLabel]}>Rango general</Text>
-          <Text style={[S.heading, styles.rankTitle]}>{progress ? `${rank.code} · ${rank.name}`
+          <Text style={[S.heading, styles.rankTitle]}>{progress ? ` ${rank.name}`
             : loading ? 'Consultando rango…' : 'Rango no disponible'}</Text>
-          {progress && <Text style={[S.strong, styles.rankLabel]}>{xp.toLocaleString('es-EC')} XP total</Text>}
+          {progress && <Text style={[S.strong, styles.rankLabel]}> {xp.toLocaleString('es-EC')} XP total</Text>}
           <Action label="Ver rangos" secondary onPress={() => setShowRanks(true)} />
         </View>
       </View>
@@ -98,7 +100,7 @@ function ProfileContent({ account, selection }: {
               <Text style={S.heading}>{missions.streak.best} días</Text>
             </View>
           </View>
-          <Text style={S.small}>{missions.streak.protectedDays} días protegidos</Text>
+         
           {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
           <View style={S.row}>
             <Text style={[S.body, S.flex]}>Protección automática</Text>
@@ -125,8 +127,8 @@ function ProfileContent({ account, selection }: {
                 <View style={[S.flex, { gap: 2 }]}>
                   <Text style={S.strong}>{component.title}</Text>
                   <Text style={S.small}>
-                    {performance === undefined ? 'Sin resultados' : `Aciertos ${performance}%`}
-                    {' · '}{progress ? `${score?.xp ?? 0} XP · ${current.name}`
+                    {performance === undefined ? 'Sin resultados' : `Aciertos: ${performance}%`}
+                    {' - '}{progress ? `${score?.xp ?? 0} XP `
                       : loading ? 'Consultando XP…' : 'XP no disponible'}
                   </Text>
                   {performance !== undefined && <Progress value={performance} color={component.color} />}
@@ -157,7 +159,7 @@ function ProfileContent({ account, selection }: {
             </View>
           );
         })}
-        <Text style={S.small}>Puedes subir de rango haciendo pruebas en el Libro de Aprendizaje.</Text>
+        <Text style={S.small}>Puedes subir de rango haciendo pruebas de los libros.</Text>
       </VisualModal>
     </VisualPage>
   );

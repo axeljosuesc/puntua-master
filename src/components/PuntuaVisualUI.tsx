@@ -143,7 +143,7 @@ export function PuntuaHeader({ title }: { title?: string }) {
 }
 
 const tabs = [
-  ['Libro', 'Libros'], ['Misiones', 'Misiones'], ['Tienda', 'Tienda'], ['Perfil', 'Perfil'],
+  ['Libro', 'Libros'], ['Misiones', 'Misiones'], ['Tienda', 'Tienda'], ['Perfil', 'Perfil'],// NAVEGADORES
 ] as const satisfies readonly (readonly [keyof VisualRoutes, string])[];
 
 export function BottomNav({ active, onSelect }: { active: string; onSelect: (name: keyof VisualRoutes) => void }) {

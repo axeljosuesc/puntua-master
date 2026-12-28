@@ -9,9 +9,9 @@ import { getHapticsEnabled, setHapticsEnabled } from '../utils/haptics';
 export const SessionExitContext = createContext<(() => void) | null>(null);
 
 const choices = [
-  ['light', '☀︎', 'Modo claro'],
-  ['dark', '☾', 'Modo oscuro'],
-  ['system', '▯', 'Predeterminado del sistema'],
+  ['light', '☀︎', 'Claro'],
+  ['dark', '☾', 'Oscuro'],
+  ['system', '▯', 'Predeterminado'],
 ] as const;
 
 export function SettingsOptions({ email, onConfirmExit }: { email?: string; onConfirmExit: () => void }) {
@@ -49,8 +49,8 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
         <View style={[styles.card, card]}>
           <View style={styles.row}>
             <View style={styles.copy}>
-              <Text style={label}>Vibraciones</Text>
-              <Text style={detail}>{enabled == null ? 'Cargando…' : enabled ? 'Activadas' : 'Desactivadas'}</Text>
+              <Text style={label}>VIBRACIONES</Text>
+              
             </View>
             <Switch accessibilityLabel="Vibraciones" disabled={enabled == null || saving} value={enabled ?? false}
               trackColor={{ false: colors.controlBorder, true: colors.primary }} onValueChange={change} />
@@ -58,9 +58,9 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
           {failed && <Text accessibilityRole="alert" style={{ color: colors.error }}>No se pudo guardar la vibración para el próximo inicio.</Text>}
           <View style={[styles.row, styles.divider, { borderColor: colors.border }]}>
             <View style={styles.copy}>
-              <Text style={label}>Efectos de sonido</Text>
-              <Text style={detail}>{!soundsAvailable ? 'Recursos pendientes de distribución'
-                : soundEnabled == null ? 'Cargando…' : soundEnabled ? 'Activados' : 'Desactivados'}</Text>
+
+              <Text style={label}>SONIDOS</Text>
+              
             </View>
             <Switch accessibilityLabel="Efectos de sonido" disabled={soundEnabled === undefined} value={soundEnabled ?? false}
               trackColor={{ false: colors.controlBorder, true: colors.primary }} onValueChange={value => {

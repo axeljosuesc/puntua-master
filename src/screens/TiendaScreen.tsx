@@ -130,7 +130,7 @@ export default function TiendaScreen() {
   return (
     <VisualPage title="Tienda">
       <View style={styles.hero}>
-        <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>Tienda de Nebou</Text>
+        <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>TIENDA DE NEBOU</Text>
         <Image source={shopArtwork.nebou} resizeMode="contain" accessibilityLabel="Nebou en la tienda"
           accessible style={[styles.heroArt, height < 780 && { height: 146 }]} />
       </View>
@@ -162,7 +162,7 @@ export default function TiendaScreen() {
             <Image source={chestArtwork[selected].closed} resizeMode="contain" accessible={false}
               style={[styles.chestImage, wide && styles.wideChestImage, height < 780 && { height: 148 }]} />
             <View style={[styles.details, wide && S.flex]}>
-              <Text style={S.small}>{chests[selected].label} · {chests[selected].count} ítems</Text>
+           
               <Text style={S.heading}>{chests[selected].title}</Text>
               <Action coin label={formatSucres(chests[selected].price)}
                 accessibilityLabel={`Comprar ${chests[selected].title} por ${chests[selected].price} Sucres`}
