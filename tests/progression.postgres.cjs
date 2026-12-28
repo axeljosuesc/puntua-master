@@ -33,6 +33,13 @@ const { PGlite } = require('@electric-sql/pglite');
   for (const file of fs.readdirSync(directory).filter(name => /^0[4-9]_.*\.sql$/.test(name)).sort()) {
     await db.exec(fs.readFileSync(path.join(directory,file),'utf8').replace(/^\uFEFF/,''));
   }
+  await db.exec(`
+    create table public.diagnostic_attempts(user_id uuid,id text,completed_at timestamptz default now(),component_results jsonb);
+    insert into public.diagnostic_attempts(user_id,component_results) values
+    ('aaaaaaaa-0000-4000-8000-000000000001','{"math":{"correct_answers":0},"science":{"correct_answers":3}}'),
+    ('aaaaaaaa-0000-4000-8000-000000000002','{"math":{"correct_answers":3},"science":{"correct_answers":0}}');
+  `);
+  await db.exec(fs.readFileSync(path.join(directory,'17_learning_path.sql'),'utf8'));
   const account = 'aaaaaaaa-0000-4000-8000-000000000001';
   const call = async (sql, args = []) => (await db.query('select '+sql+' as result',args)).rows[0].result;
   await db.exec("set role authenticated; set request.jwt.claim.sub='"+account+"'");
@@ -40,6 +47,12 @@ const { PGlite } = require('@electric-sql/pglite');
   const start = (boost=1) => call("resume_learning_quiz('general',null,$1)",[boost]);
   const step = (id,q,action,option=null) => call('confirm_learning_answer($1,null,$2,$3,$4)',[id,q,action,option]);
   const complete = attempt => call('finish_learning_quiz($1,null,$2)',[attempt.id,JSON.stringify(attempt.answers)]);
+  const pathData=()=>call('learning_path()');
+  const low=async()=> (await pathData()).topics.sort((a,b)=>a.mastery-b.mastery)[0].component;
+  assert.equal(await low(),'math');
+  await db.exec("set request.jwt.claim.sub='aaaaaaaa-0000-4000-8000-000000000002'");
+  assert.equal(await low(),'science');
+  await db.exec("set request.jwt.claim.sub='"+account+"'");
   let quiz = await start();
   assert.equal(quiz.questions.length,12);
   assert.equal(quiz.questions.every(q=>q.correct===undefined && q.level===1),true);
@@ -49,6 +62,8 @@ const { PGlite } = require('@electric-sql/pglite');
   assert.equal(result.progression.net,240);
   assert.equal(result.progression.sucres,60);
   assert.deepEqual(await complete(quiz),result);
+  assert.equal((await pathData()).history.length,1);
+  assert.equal((await pathData()).history[0].sucres,60);
   const wallet=await call('learning_wallet()');
   assert.equal(wallet.balance,1060);
   const chest=await call("buy_learning_chest('special',$1)",[wallet.revision]);
@@ -98,12 +113,47 @@ const { PGlite } = require('@electric-sql/pglite');
   await assert.rejects(confirm(q.id,'C'));
   const restored = await call("confirm_learning_answer($1,$2,'','restore',null)",[guest.id,guest.guestToken]);
   assert.deepEqual(restored,locked);
-  await db.exec("reset role; create table public.profiles(id uuid primary key,knowledge_area text); create table public.diagnostic_attempts(user_id uuid,id text,completed_at timestamptz,component_results jsonb)");
+  await db.exec(`reset role; begin;
+    insert into public.preguntas
+    select 1000+n,'Matemáticas','Álgebra',case when n<=36 then 'A' else 'B' end,
+      'Nivel',1+(n-1)/12%3,'Ejercicio '||n,'uno','dos','tres','cuatro','C',null
+    from generate_series(1,72) n;
+    set role authenticated; set request.jwt.claim.sub='${account}';`);
+  const topic = block => call("resume_topic_quiz('specialty','math',1,'Álgebra',$1)",[block]);
+  const past = await pathData();
+  await db.exec(`reset role; update puntua_quiz_private.component_progress
+    set xp=20000 where user_id=auth.uid() and component='math'; set role authenticated;`);
+  assert.deepEqual(await pathData(),past);
+  const seen = new Set();
+  for (const [level,block] of [[1,'A'],[2,'A'],[3,'A'],[1,'B']]) {
+    let task = await topic(block);
+    assert.equal((await topic(block)).id,task.id);
+    assert.ok(task.questions.every(q=>q.block===block && q.level===level && !q.correct));
+    for(const q of task.questions) {
+      assert.ok(!seen.has(q.id));
+      seen.add(q.id);
+      task=await step(task.id,q.id,'answer',block==='B'?'A':'C');
+    }
+    const outcome=await complete(task);
+    assert.deepEqual(await complete(task),outcome);
+  }
+  const after=await pathData();
+  assert.deepEqual(after.history.slice(4),past.history);
+  const mastered=after.topics.find(t=>t.block==='A');
+  const struggling=after.topics.find(t=>t.block==='B');
+  assert.ok(mastered.mastery>.78 && struggling.mastery<.5);
+  assert.equal(struggling.attempts,1);
+  assert.ok((await topic('B')).questions.every(q=>q.level!==3));
+  await db.exec("set request.jwt.claim.sub='aaaaaaaa-0000-4000-8000-000000000002'");
+  assert.equal((await pathData()).history.some(h=>after.history.some(a=>a.id===h.id)),false);
+  await db.exec('rollback');
+  await db.exec("reset role; create table public.profiles(id uuid primary key,knowledge_area text)");
   await db.query("insert into public.profiles values($1,'matematicas')",[account]);
   await db.query("insert into public.diagnostic_attempts values($1,'qa',now(),$2)",[account,JSON.stringify({math:{percentage:33},abstract:{percentage:67}})]);
   for (const file of fs.readdirSync(directory).filter(name => /^1[0-2]_.*\.sql$/.test(name)).sort()) {
     await db.exec(fs.readFileSync(path.join(directory,file),'utf8'));
   }
+  await db.exec(fs.readFileSync(path.join(directory,'18_learning_mission_availability.sql'),'utf8'));
   const activeRules = { general: true, specialty: 'math', weakness: 'social', counts: { math: 12, social: 12 } };
   const ranks = { math: 1, social: 1, science: 1, language: 1, general: 1 };
   const eligible = (id, availability, levels) => call(
