@@ -146,7 +146,7 @@ export default function MisionesScreen() {
     try {
       const confirmed = await claim(id);
       setReceipt(confirmed);
-      void haptic('correct', confirmed.transaction + ':claim', 'reward');
+      void haptic('correct', confirmed.transaction + ':claim', 'mission');
     } catch {
       setMessage('No se pudo confirmar la reclamación. Puedes reintentar.');
     } finally {

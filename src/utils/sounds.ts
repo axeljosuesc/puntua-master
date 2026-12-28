@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, preload, type AudioPlayer } from 'expo-audio';
 import { AppState } from 'react-native';
 import { soundAssets } from '../../assets/sonidos/sources';
 import type { SoundEffect } from './soundTypes';
 
 const key = 'puntua:sounds';
-const preference = AsyncStorage.getItem(key).then(value => value !== 'off', () => true);
+let saved: boolean | undefined;
+const preference = AsyncStorage.getItem(key).then(value => saved = value !== 'off', () => saved = true);
 let override: boolean | undefined;
 let pendingWrite = Promise.resolve();
 let player: AudioPlayer | undefined;
@@ -17,8 +18,8 @@ const played = new Set<string>();
 export const soundsAvailable = Object.keys(soundAssets).length > 0;
 
 export async function getSoundsEnabled() {
-  const saved = await preference;
-  return override ?? saved;
+  if (saved === undefined) await preference;
+  return override ?? saved ?? true;
 }
 
 function stop() {
@@ -27,9 +28,19 @@ function stop() {
   player = undefined;
 }
 
+let warmed = false;
+function warmSounds() {
+  if (!foreground || warmed) return;
+  warmed = true;
+  for (const asset of Object.values(soundAssets)) void preload(asset).catch(() => {});
+}
+
+void preference.then(() => { if (override ?? saved) warmSounds(); });
+
 export function setSoundsEnabled(enabled: boolean) {
   override = enabled;
-  if (!enabled) stop();
+  if (enabled) warmSounds();
+  else stop();
   pendingWrite = pendingWrite.catch(() => {}).then(() => AsyncStorage.setItem(key, enabled ? 'on' : 'off'));
   return pendingWrite;
 }
@@ -37,9 +48,11 @@ export function setSoundsEnabled(enabled: boolean) {
 export async function sound(effect: SoundEffect, event?: string) {
   const asset = soundAssets[effect];
   const request = generation;
-  if (asset == null || !foreground || !await getSoundsEnabled() || request !== generation || !foreground) return;
+  if (asset == null || !foreground) return;
+  if (saved === undefined && override === undefined) await preference;
+  if (!(override ?? saved) || request !== generation || !foreground) return;
   if (event && played.has(event)) return;
-  const normal = effect === 'tap' || effect === 'selection';
+  const normal = effect === 'tap' || effect === 'navigation' || effect === 'selection';
   const now = Date.now();
   if (normal && (now - lastTap < 100 || (lastPriority && player?.playing))) return;
   if (normal) lastTap = now;
@@ -50,7 +63,7 @@ export async function sound(effect: SoundEffect, event?: string) {
   try {
     if (!player) player = createAudioPlayer(asset);
     else { player.pause(); player.replace(asset); }
-    player.volume = normal ? 0.45 : 0.7;
+    player.volume = effect === 'chest' ? 0.7 : normal ? 0.38 : 0.55;
     lastPriority = !normal;
     player.play();
   } catch {
@@ -61,4 +74,5 @@ export async function sound(effect: SoundEffect, event?: string) {
 AppState.addEventListener('change', state => {
   foreground = state === 'active';
   if (!foreground) stop();
+  else if (override ?? saved) warmSounds();
 });

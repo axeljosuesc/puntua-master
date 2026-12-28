@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../auth/AuthProvider';
 import { AreaLabel, ContinueButton, ProgressBar, createLayout, useLayout } from '../components/DiagnosticUI';
-import { Action, PuntuaHeader, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
+import { Action, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
 import { components } from '../data/diagnosticComponents';
 import { completedQuiz, questionCount } from '../data/learningQuiz';
 import { ItemBadge } from '../components/ItemBadge';
@@ -80,7 +80,6 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
       } else if (!saved) {
         opened = { ...opened, feedbackMode: true };
       }
-      if (!saved && request.mode === 'general' && Object.keys(opened.answers).length === 0) void sound('simulacro', opened.id + ':start');
       fresh.current = opened;
       await saveQuizDraft(owner, request, opened);
       identity.current = owner;
@@ -153,13 +152,9 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           completed.generalRankChange = { before: general.before.name, after: general.after.name };
         }
         await archiveQuiz(owner, completed);
-        if (changes && Object.values(changes).some(([before, after]) => xpRank(after).minimum > xpRank(before).minimum)) {
-          void haptic('promotion', completed.id + ':promotion');
-        } else if (completed.missionRewards?.length) {
-          void sound('mission', completed.id + ':mission');
-        } else {
-          void sound('completed', completed.id + ':completed');
-        }
+        const promoted = changes && Object.values(changes).some(([before, after]) =>
+          xpRank(after).minimum > xpRank(before).minimum);
+        void haptic(promoted ? 'promotion' : 'reward', completed.id + ':completed', 'completed');
         setResult(completed);
         economy.retry();
         if (userId) void refreshMissions();
@@ -170,7 +165,6 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
   return (
     <SafeAreaView style={layout.page}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <PuntuaHeader />
       {result ? <QuizResultsScreen result={result} onExit={() => navigation.goBack()} /> : (
         <>
           <View style={[styles.frame, styles.header]}>
@@ -222,16 +216,11 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
             {question && subject && (
               <>
                 <View style={[layout.diagnosticCard, styles.prompt, { borderLeftColor: subject.color }]}>
-                  <View style={S.row}>
-                    <QuizNebou subject={question.component} size={height < 700 ? 82 : 100}
+                
+                  <Text style={layout.label}>{question.prompt}</Text>
+                  <QuizNebou subject={question.component} size={height < 700 ? 82 : 160}
                       correct={feedback?.question === question.id && attempt?.assistance?.[question.id]?.item !== 'skip_question'
                         ? selectedAnswer === feedback.correct : undefined} />
-                    <View style={S.flex}>
-                      <AreaLabel label={subject.label} color={subject.color} />
-                      {!!question.difficulty?.trim() && <Text style={layout.caption}>{question.difficulty}</Text>}
-                    </View>
-                  </View>
-                  <Text style={layout.label}>{question.prompt}</Text>
                 </View>
                 {!!userId && !!attempt?.booster && <View style={styles.metadata}>
                   

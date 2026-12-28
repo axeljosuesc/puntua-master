@@ -67,7 +67,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
     const totals = emptyInventory();
     for (const id of opening.rewards) totals[id] += 1;
     return (
-      <VisualPage title="Cofres" centered showTabs={false}>
+      <VisualPage title="Cofres" centered showTabs={false} showHeader={false}>
         <Text accessibilityRole="header" style={[S.title, styles.title]}>¡COFRE ABIERTO!</Text>
         <Text style={[S.body, styles.center]}>Has obtenido {count} nuevos ítems.</Text>
         <Image source={chestArtwork[opening.chest].open} resizeMode="contain" accessible={false}
@@ -89,7 +89,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
   }
 
   return (
-    <VisualPage title="Cofres" centered showTabs={false}>
+    <VisualPage title="Cofres" centered showTabs={false} showHeader={false}>
       <Text accessibilityRole="header" style={[S.title, styles.title]}>{product.title.toUpperCase()}</Text>
       <Text accessibilityLiveRegion="polite" style={[S.body, styles.center]}>Recompensa {index + 1} de {count}</Text>
       <Progress value={100 * (index + 1) / count} color={product.color} />
@@ -122,7 +122,7 @@ export default function AperturaCofreScreen({ navigation }: NativeStackScreenPro
   const opening = state?.pending;
   if (!opening) {
     return (
-      <VisualPage title="Cofres" centered showTabs={false}>
+      <VisualPage title="Cofres" centered showTabs={false} showHeader={false}>
         <Text style={[S.body, styles.center]}>No hay una apertura pendiente.</Text>
         <Action label="VOLVER A LA TIENDA" onPress={() => navigation.goBack()} />
       </VisualPage>

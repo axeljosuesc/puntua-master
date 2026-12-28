@@ -158,16 +158,17 @@ test('las vibraciones confirmadas son distintas, idempotentes y respetan la pref
 });
 
 
-test('la pulsación normal usa impacto medio en iOS y un efecto nativo firme en Android', async () => {
+test('Android distingue el acierto de la alerta doble de error', async () => {
   const calls = [];
   const imports = {
     '@react-native-async-storage/async-storage': {getItem:async () => null},
-    'react-native': {Platform:{OS:'ios'}},
+    'react-native': {
+      Platform:{OS:'ios'},
+      Vibration:{vibrate:pattern => calls.push(pattern)},
+    },
     'expo-haptics': {
       ImpactFeedbackStyle:{Medium:'medium'},
       impactAsync:async effect => {calls.push(effect);},
-      AndroidHaptics:{Context_Click:'context-click',Confirm:'confirm',Reject:'reject'},
-      performAndroidHapticsAsync:async effect => {calls.push(effect);},
     },
   };
   const { haptic } = load('../src/utils/haptics.ts',imports);
@@ -178,5 +179,5 @@ test('la pulsación normal usa impacto medio en iOS y un efecto nativo firme en 
   await android.haptic();
   await android.haptic('correct','a');
   await android.haptic('incorrect','b');
-  assert.deepEqual(calls,['medium','context-click','confirm','reject']);
+  assert.deepEqual(calls,['medium',42,[0,65,75,65,75,105],[0,180,80,240]]);
 });

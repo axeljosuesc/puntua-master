@@ -120,7 +120,7 @@ export function PuntuaHeader({ title }: { title?: string }) {
         <Text style={[number, { color: colors.streak }]}>{days ?? '—'}</Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Configuración"
-        onPress={() => { void haptic(); setSettings('menu'); }}
+        onPress={() => { void haptic('selection'); setSettings('menu'); }}
         style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
           borderRadius: 22, overflow: 'hidden', backgroundColor: pressed ? colors.surfaceSecondary : 'transparent' })}>
         {/* El engranaje ocupa aproximadamente un tercio del ancho del PNG. */}
@@ -155,7 +155,7 @@ export function BottomNav({ active, onSelect }: { active: string; onSelect: (nam
         const selected = active === name;
         return (
           <Pressable key={name} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} accessibilityState={{ selected }}
-            onPress={() => { if (!selected) { void haptic(); onSelect(name); } }}
+            onPress={() => { if (!selected) { void haptic('tap', undefined, 'navigation'); onSelect(name); } }}
             style={({ pressed }) => ({ flex: 1, minWidth: 48, minHeight: 54, paddingVertical: 3, borderRadius: 14,
               backgroundColor: selected ? colors.navigationActive : pressed ? colors.surfaceSecondary : 'transparent',
               justifyContent: 'center', alignItems: 'center' })}>
@@ -170,8 +170,8 @@ export function BottomNav({ active, onSelect }: { active: string; onSelect: (nam
   );
 }
 
-export function VisualPage({ children, title, centered = false, showTabs = true }: {
-  children: ReactNode; title: string; centered?: boolean; showTabs?: boolean;
+export function VisualPage({ children, title, centered = false, showTabs = true, showHeader = true }: {
+  children: ReactNode; title: string; centered?: boolean; showTabs?: boolean; showHeader?: boolean;
 }) {
   const S = useVisualStyles();
   const { mode } = useTheme();
@@ -181,7 +181,7 @@ export function VisualPage({ children, title, centered = false, showTabs = true 
   return (
     <SafeAreaView style={S.safe} edges={showTabs ? ['top','left','right'] : undefined}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <PuntuaHeader title={title} />
+      {showHeader && <PuntuaHeader title={title} />}
       <ScrollView style={S.flex} scrollEnabled={content > available + 1}
         onLayout={event => setAvailable(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, height) => setContent(height)}

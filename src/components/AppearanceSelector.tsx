@@ -76,7 +76,7 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
         const selected = selectedMode === value;
         return (
           <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: selected }}
-            accessibilityLabel={title} onPress={() => { void haptic(); setMode(value); }}
+            accessibilityLabel={title} onPress={() => { void haptic('selection'); setMode(value); }}
             style={({ pressed }) => [styles.option, {
               backgroundColor: selected ? colors.primary : pressed ? colors.surfaceSecondary : colors.surface,
               borderColor: selected ? colors.primary : colors.border,
@@ -93,7 +93,7 @@ export function SettingsOptions({ email, onConfirmExit }: { email?: string; onCo
         <Text accessibilityRole="header" style={section}>Cuenta</Text>
         <View style={[styles.card, card]}>
           <Text selectable style={detail}>{email ?? 'Modo invitado'}</Text>
-          <Pressable accessibilityRole="button" onPress={onConfirmExit}
+          <Pressable accessibilityRole="button" onPress={() => { void haptic('selection'); onConfirmExit(); }}
             style={({ pressed }) => [styles.option, {
               backgroundColor: pressed ? colors.surfaceSecondary : colors.errorSurface,
               borderColor: colors.border,

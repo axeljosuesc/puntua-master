@@ -23,7 +23,7 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
     <>
       <ScrollView key={String(review)} contentContainerStyle={[layout.content, !review && styles.compact]}>
         <Text style={[layout.caption, !review && styles.center]}>{quizModes[result.request.mode]}</Text>
-        <Text accessibilityRole="header" style={[layout.title, !review && styles.center]}>{review ? 'Revisión de respuestas' : 'Evaluación completada'}</Text>
+        <Text accessibilityRole="header" style={[layout.title, !review && styles.center]}>{review ? 'Revisión de respuestas' : 'EVALUACIÓN COMPLETADA'}</Text>
         {review ? result.questions.map((question, index) => {
           const selected = result.answers[question.id];
           const correct = result.correctOptions[question.id];
@@ -32,14 +32,12 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           return (
             <View key={question.id} style={layout.diagnosticCard}>
               <View style={S.row}>
-                <QuizNebou subject={question.component} correct={wasCorrect} size={48} />
-                <Text style={[layout.caption, S.flex, { color: wasCorrect ? colors.success : colors.error }]}>
-                  {index + 1} · {wasCorrect ? '✓ Correcta' : '✕ Incorrecta'}
-                </Text>
+                <QuizNebou subject={question.component} correct={wasCorrect} size={70} />
+               
               </View>
               <Text style={layout.label}>{question.prompt}</Text>
-              <Text style={layout.body}>Tu respuesta · {label(selected)}</Text>
-              <Text style={layout.body}>Respuesta correcta · {label(correct)}</Text>
+              <Text style={layout.body}>Tu respuesta: {label(selected)}</Text>
+              <Text style={layout.body}>Respuesta correcta: {label(correct)}</Text>
             </View>
           );
         }) : (
@@ -47,9 +45,10 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
             <View style={[layout.diagnosticCard, styles.resultHero]}>
               <Nebou pose="celebrating" diameter={Math.min(184, width * 0.46, height * 0.23)} />
               <Text accessibilityLabel={`Puntaje: ${grade} de 10`} style={[layout.title, styles.score]}>
-                {grade}<Text style={styles.scale}> / 10</Text>
+                {grade} / 10
+        
               </Text>
-              <Text style={[layout.body, styles.center]}>{result.correct} aciertos · {result.incorrect} errores</Text>
+              
             </View>
             {result.progression && <View style={layout.diagnosticCard}>
               <Text style={layout.label}>Experiencia y recompensas</Text>

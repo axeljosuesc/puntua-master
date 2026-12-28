@@ -5,6 +5,7 @@ const ts = require('typescript');
 
 function fixture(storage = new Map()) {
   const plays = [];
+  const warmed = [];
   let released = 0;
   let onState;
   let current;
@@ -15,6 +16,7 @@ function fixture(storage = new Map()) {
       getItem: async key => storage.get(key) ?? null, setItem: async (key, value) => storage.set(key,value)
     }},
     'expo-audio': {
+      preload: async asset => { warmed.push(asset); },
       createAudioPlayer(asset) {
         current = { asset, playing: false, volume: 1,
           replace(value) { this.asset = value; },
@@ -30,12 +32,13 @@ function fixture(storage = new Map()) {
   };
   const loaded = { exports: {} };
   new Function('require', 'exports', 'module', outputText)(name => imports[name], loaded.exports, loaded);
-  return { service: loaded.exports, plays, releases: () => released, state: value => onState(value) };
+  return { service: loaded.exports, plays, warmed, releases: () => released, state: value => onState(value) };
 }
 
 test('sonidos confirmados idempotentes, sin superponer pulsaciones con recompensas', async () => {
-  const { service, plays } = fixture();
+  const { service, plays, warmed } = fixture();
   await service.sound('tap');
+  assert.deepEqual(warmed, [1, 2, 3, 4, 5]);
   await service.sound('correct', 'question-1');
   await service.sound('correct', 'question-1');
   await service.sound('tap');
@@ -61,4 +64,43 @@ test('preferencia de sonido persiste y detiene el audio en segundo plano', async
   b.state('active');
   await b.service.sound('correct','question-2');
   assert.deepEqual(b.plays,[4,3]);
+});
+
+test('la navegación y las respuestas respetan sonido y vibración de forma independiente', async () => {
+  const calls = [];
+  let soundsEnabled = true;
+  let vibrationsEnabled = true;
+  const source = fs.readFileSync(require.resolve('../src/utils/interaction.ts'), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+  const imports = {
+    './sounds': {
+      sound: async (...args) => { if (soundsEnabled) calls.push(['sound', ...args]); },
+    },
+    './haptics': {
+      haptic: async (...args) => { if (vibrationsEnabled) calls.push(['haptic', ...args]); },
+    },
+  };
+  const api = {};
+  new Function('require', 'exports', outputText)(name => imports[name], api);
+  await api.interaction('tap', 'nav-1', 'navigation');
+  await api.interaction('correct', 'correct-1');
+  await api.interaction('incorrect', 'incorrect-1');
+  vibrationsEnabled = false;
+  await api.interaction('incorrect', 'incorrect-2');
+  await api.interaction('selection');
+  soundsEnabled = false;
+  await api.interaction('incorrect');
+  vibrationsEnabled = true;
+  await api.interaction('correct', 'answer-1');
+  assert.deepEqual(calls, [
+    ['sound', 'navigation', 'nav-1'],
+    ['haptic', 'tap', 'nav-1'],
+    ['sound', 'correct', 'correct-1'],
+    ['haptic', 'correct', 'correct-1'],
+    ['sound', 'incorrect', 'incorrect-1'],
+    ['haptic', 'incorrect', 'incorrect-1'],
+    ['sound', 'incorrect', 'incorrect-2'],
+    ['sound', 'selection', undefined],
+    ['haptic', 'correct', 'answer-1'],
+  ]);
 });

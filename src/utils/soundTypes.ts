@@ -1,1 +1,1 @@
-export type SoundEffect = 'tap' | 'selection' | 'correct' | 'incorrect' | 'simulacro' | 'completed' | 'notification' | 'reward' | 'mission' | 'promotion' | 'chest';
+export type SoundEffect = 'tap' | 'navigation' | 'selection' | 'correct' | 'incorrect' | 'completed' | 'notification' | 'reward' | 'mission' | 'promotion' | 'chest';

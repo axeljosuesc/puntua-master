@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 
 const key = 'puntua:haptics';
 const preference = AsyncStorage.getItem(key).then(value => value !== 'off', () => true);
@@ -16,14 +16,27 @@ export async function getHapticsEnabled() {
 
 export function setHapticsEnabled(enabled: boolean) {
   override = enabled;
+  if (!enabled) {
+    if (Platform.OS === 'android') Vibration.cancel();
+    else if (Platform.OS === 'web' && typeof navigator !== 'undefined') navigator.vibrate?.(0);
+  }
   write = write.catch(() => {}).then(() => AsyncStorage.setItem(key, enabled ? 'on' : 'off'));
   return write;
 }
 
 export type HapticEffect = 'tap' | 'selection' | 'correct' | 'incorrect' | 'reward' | 'promotion';
 
+const vibrationPatterns: Record<HapticEffect, number | number[]> = {
+  tap: 42,
+  selection: 58,
+  correct: [0, 65, 75, 65, 75, 105],
+  incorrect: [0, 180, 80, 240],
+  reward: 115,
+  promotion: [0, 95, 55, 145],
+};
+
 export async function haptic(effect: HapticEffect = 'tap', event?: string) {
-  if (Platform.OS === 'web' || !await getHapticsEnabled()) return;
+  if (!await getHapticsEnabled()) return;
   if (event && played.has(event)) return;
   const now = Date.now();
   if (effect === 'tap' || effect === 'selection') {
@@ -33,19 +46,18 @@ export async function haptic(effect: HapticEffect = 'tap', event?: string) {
   if (event) played.add(event);
   try {
     if (Platform.OS === 'android') {
-      const effects = Haptics.AndroidHaptics;
-      const pattern = {
-        tap: effects.Context_Click, selection: effects.Segment_Tick,
-        correct: effects.Confirm, incorrect: effects.Reject,
-        reward: effects.Context_Click, promotion: effects.Long_Press,
-      };
-      await Haptics.performAndroidHapticsAsync(pattern[effect]);
-    } else if (effect === 'selection' || effect === 'reward') {
-      await Haptics.selectionAsync();
-    } else if (effect === 'tap' || effect === 'promotion') {
-      await Haptics.impactAsync(effect === 'tap' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Heavy);
+      Vibration.vibrate(vibrationPatterns[effect]);
+    } else if (Platform.OS === 'web') {
+      if (typeof navigator !== 'undefined') navigator.vibrate?.(vibrationPatterns[effect]);
+    } else if (effect === 'incorrect') {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } else if (effect === 'correct') {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else if (effect === 'selection') {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } else {
-      await Haptics.notificationAsync(effect === 'correct' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+      const style = Haptics.ImpactFeedbackStyle;
+      await Haptics.impactAsync(effect === 'promotion' ? style.Heavy : style.Medium);
     }
   } catch {
     // La interacción también funciona sin motor háptico.
