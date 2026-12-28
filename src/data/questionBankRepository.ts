@@ -21,7 +21,9 @@ function bankFailure(error: BankError, status: number) {
 
 export async function startQuiz(request: QuizRequest, guest: boolean, booster = 1) {
   if (!supabase) throw new Error('Supabase no está configurado en esta instalación.');
-  const { data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz' : 'resume_learning_quiz', {
+  const focus = !guest && request.component ? request.focus : undefined;
+  const { data, error, status } = await supabase.rpc(guest ? 'start_learning_quiz' : focus ? 'resume_topic_quiz' : 'resume_learning_quiz', {
+    ...(focus && { p_subject: focus.subject, p_block: focus.block }),
     ...(!guest && { p_booster: booster }),
     p_mode: request.mode, p_component: request.component,
   });

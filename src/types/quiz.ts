@@ -4,7 +4,11 @@ import type { RankName, SubjectId } from './puntuaVisual';
 export const quizModes = { general: 'Simulacro General', specialty: 'Especialidad', weakness: 'Mi punto débil' } as const;
 export type LearningComponent = Exclude<SubjectId, 'abstract'>;
 export type QuizRequest = { mode: 'general'; component: null }
-  | { mode: 'specialty' | 'weakness'; component: LearningComponent };
+  | { mode: 'specialty' | 'weakness'; component: LearningComponent; focus?: { subject: string; block: string } };
+export function quizTitle(request: QuizRequest) {
+  const focus = request.component ? request.focus : undefined;
+  return focus?.block || focus?.subject || quizModes[request.mode];
+}
 export const optionIds = ['A', 'B', 'C', 'D'] as const;
 export type OptionId = typeof optionIds[number];
 export type QuizOption = { id: OptionId; text: string };

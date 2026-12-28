@@ -12,16 +12,15 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../auth/AuthProvider';
-import { AreaLabel, ContinueButton, ProgressBar, createLayout, useLayout } from '../components/DiagnosticUI';
+import { ContinueButton, ProgressBar, createLayout, useLayout } from '../components/DiagnosticUI';
 import { Action, VisualModal, useVisualStyles, createVisualStyles } from '../components/PuntuaVisualUI';
 import { components } from '../data/diagnosticComponents';
 import { completedQuiz, questionCount } from '../data/learningQuiz';
-import { ItemBadge } from '../components/ItemBadge';
 import { useEconomy } from '../context/EconomyProvider';
 import { abandonQuiz, finishQuiz, quizStep, startQuiz } from '../data/questionBankRepository';
 import { archiveQuiz, readQuizDraft, readQuizIdentity, saveQuizDraft, type QuizIdentity } from '../data/quizAttemptRepository';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
-import { optionIds, quizModes, type CompletedQuiz, type OptionId, type QuizAttempt } from '../types/quiz';
+import { optionIds, quizTitle, type CompletedQuiz, type OptionId, type QuizAttempt } from '../types/quiz';
 import QuizResultsScreen from './QuizResultsScreen';
 
 const answerColors = ['#FF746E', '#4B99FF', '#5BD68A', '#FFAF45'] as const;
@@ -170,7 +169,7 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
           <View style={[styles.frame, styles.header]}>
             <View style={S.row}>
               <Action label="←" accessibilityLabel="Volver al Libro" onPress={() => navigation.goBack()} disabled={busy} />
-              <Text accessibilityRole="header" style={[layout.label, S.flex]}>{quizModes[request.mode]}</Text>
+              <Text accessibilityRole="header" style={[layout.label, S.flex]}>{quizTitle(request)}</Text>
               {attempt && <Text accessibilityLiveRegion="polite" style={layout.caption}>
                 {Math.min(position + 1, questionCount)}/{questionCount}
               </Text>}

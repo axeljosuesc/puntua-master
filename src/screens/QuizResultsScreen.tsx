@@ -1,5 +1,5 @@
 import { Nebou, QuizNebou } from '../components/PrismaArtwork';
-import { themedStyles, useTheme } from '../theme/ThemeProvider';
+import { themedStyles } from '../theme/ThemeProvider';
 import { Action, RewardLabel, SucreIcon, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -8,11 +8,10 @@ import { formatQuizGrade } from '../data/learningQuiz';
 import { rankArtwork } from '../components/AcademicArtwork';
 import { xpRank } from '../data/learningProgress';
 import { components } from '../data/diagnosticComponents';
-import { quizModes, type CompletedQuiz } from '../types/quiz';
+import { quizTitle, type CompletedQuiz } from '../types/quiz';
 
 export default function QuizResultsScreen({ result, onExit }: { result: CompletedQuiz; onExit: () => void }) {
   const S = useVisualStyles();
-  const { colors } = useTheme();
   const layout = useLayout();
   const styles = useStyles();
   const [showMissions, setShowMissions] = useState(false);
@@ -22,7 +21,7 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
   return (
     <>
       <ScrollView key={String(review)} contentContainerStyle={[layout.content, !review && styles.compact]}>
-        <Text style={[layout.caption, !review && styles.center]}>{quizModes[result.request.mode]}</Text>
+        <Text style={[layout.caption, !review && styles.center]}>{quizTitle(result.request)}</Text>
         <Text accessibilityRole="header" style={[layout.title, !review && styles.center]}>{review ? 'Revisión de respuestas' : 'EVALUACIÓN COMPLETADA'}</Text>
         {review ? result.questions.map((question, index) => {
           const selected = result.answers[question.id];

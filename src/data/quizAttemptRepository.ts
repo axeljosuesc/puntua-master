@@ -13,7 +13,8 @@ export async function readQuizIdentity(userId?: string): Promise<QuizIdentity> {
 }
 
 const draftKey = (identity: QuizIdentity, request: QuizRequest) =>
-  '@puntua/learning-quiz/v1/' + identity.key + '/draft/' + request.mode + '/' + (request.component ?? 'all');
+  '@puntua/learning-quiz/v1/' + identity.key + '/draft/' + request.mode + '/' + (request.component ?? 'all') +
+  (request.component && request.focus ? '/' + JSON.stringify([request.focus.subject, request.focus.block]) : '');
 
 export async function readQuizDraft(identity: QuizIdentity, request: QuizRequest) {
   const value = await AsyncStorage.getItem(draftKey(identity, request));
