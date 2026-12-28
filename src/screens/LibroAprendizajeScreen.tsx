@@ -1,3 +1,4 @@
+import { LearningPath } from '../components/LearningPath';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -30,6 +31,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const S = useVisualStyles();
   const { colors, mode } = useTheme();
   const styles = useStyles();
+  const [free,setFree] = useState(false);
   const [index, setIndex] = useState(-1);
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
   const opening = useRef(false);
@@ -47,7 +49,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   useFocusEffect(useCallback(() => { opening.current = false; }, []));
 
   useFocusEffect(useCallback(() => {
-    if (!weaknessPage) return;
+    if (!free || !weaknessPage) return;
     let active = true;
     setLoading(true);
     setReadError(false);
@@ -61,7 +63,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
       setReadError(true);
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [userId, weaknessPage]));
+  }, [userId, weaknessPage, free]));
 
   const specialty = knowledgeAreas[area];
   const weakness = !loading && weakest ? subjects.find(subject => subject.id === weakest.subject) : undefined;
@@ -87,7 +89,17 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
 
   return (
     <VisualPage title="Libros">
-      <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>LIBROS</Text>
+      <View style={S.row}>
+        <Action expand label="Mi ruta" selected={!free} onPress={() => setFree(false)} />
+        <Action expand label="Práctica libre" selected={free} onPress={() => setFree(true)} />
+      </View>
+      <LearningPath key={userId ?? 'guest'} userId={userId} free={free} open={request => {
+        if (opening.current) return;
+        opening.current = true;
+        navigation.push('Quiz', request);
+      }} />
+      {free && <>
+      <Section title="Libro de aprendizaje" />
       <View style={[S.panel, styles.book, split && S.row, surface && { backgroundColor: surface }, subject && { borderColor: subject.color }]}>
         {artwork && (
           <Image source={artwork} resizeMode="contain"
@@ -116,7 +128,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
           <Action key={mode} label={mode} selected={index === next} onPress={() => goTo(next)} />
         ))}
       </View>
-      <Text style={S.small}>Razonamiento Abstracto estará disponible próximamente cuando el Lucero haga la tesis</Text>
+      </>}
     </VisualPage>
   );
 }
