@@ -1,4 +1,4 @@
-import { getSoundsEnabled, setSoundsEnabled, soundsAvailable } from '../utils/sounds';
+import { getSoundsEnabled, setSoundsEnabled } from '../utils/sounds';
 import { createContext, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { fonts } from '../prisma';

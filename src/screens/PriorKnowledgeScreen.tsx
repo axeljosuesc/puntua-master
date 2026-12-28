@@ -5,7 +5,7 @@ import { components, type ComponentId } from '../data/diagnosticComponents';
 import type { PriorKnowledge } from '../data/diagnostic';
 import { ContinueButton, useLayout } from '../components/DiagnosticUI';
 import { Nebou } from '../components/PrismaArtwork';
-import { radius, space, useUI, createUI } from '../prisma';
+import { radius, space, createUI } from '../prisma';
 
 function TopicCheckbox({ label, checked, color, onPress }: { label: string; checked: boolean; color: string; onPress: () => void }) {
   const styles = useStyles();
@@ -22,7 +22,6 @@ function TopicCheckbox({ label, checked, color, onPress }: { label: string; chec
 
 export default function PriorKnowledgeScreen({ onStart, busy }: { onStart: (prior: PriorKnowledge) => void; busy: boolean }) {
   const layout = useLayout();
-  const ui = useUI();
   const styles = useStyles();
   const [expanded, setExpanded] = useState<Partial<Record<ComponentId, boolean>>>({});
   const [prior, setPrior] = useState<PriorKnowledge>({});
