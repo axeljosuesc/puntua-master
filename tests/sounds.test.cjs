@@ -9,6 +9,7 @@ function fixture(storage = new Map()) {
   let released = 0;
   let onState;
   let current;
+  let finish;
   const source = fs.readFileSync(require.resolve('../src/utils/sounds.ts'), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
   const imports = {
@@ -19,6 +20,7 @@ function fixture(storage = new Map()) {
       preload: async asset => { warmed.push(asset); },
       createAudioPlayer(asset) {
         current = { asset, playing: false, volume: 1,
+          addListener(_, listener) { finish = () => listener({didJustFinish:true}); },
           replace(value) { this.asset = value; },
           play() { this.playing = true; plays.push(this.asset); },
           pause() { this.playing = false; },
@@ -32,7 +34,7 @@ function fixture(storage = new Map()) {
   };
   const loaded = { exports: {} };
   new Function('require', 'exports', 'module', outputText)(name => imports[name], loaded.exports, loaded);
-  return { service: loaded.exports, plays, warmed, releases: () => released, state: value => onState(value) };
+  return { service: loaded.exports, plays, warmed, finish: () => finish(), releases: () => released, state: value => onState(value) };
 }
 
 test('sonidos confirmados idempotentes, sin superponer pulsaciones con recompensas', async () => {
@@ -103,4 +105,22 @@ test('la navegación y las respuestas respetan sonido y vibración de forma inde
     ['sound', 'selection', undefined],
     ['haptic', 'correct', 'answer-1'],
   ]);
+});
+
+for (const count of [3,5,7]) test('entrega secuencial de '+count+' premios', async () => {
+  const {service,plays,finish} = fixture();
+  await service.sound('chest','a:open');
+  for(let i=1;i<count;i++) {
+    await service.sound('chest','a:reward:'+i);
+    await service.sound('chest','a:reward:'+i);
+    await service.sound('tap');
+  }
+  await service.sound('chest','a:summary');
+  await service.sound('chest','a:summary');
+  assert.deepEqual(plays,[5]);
+  for(let i=0;i<count;i++) finish();
+  assert.deepEqual(plays,Array(count+1).fill(5));
+  finish();
+  await service.sound('reward','mission');
+  assert.equal(plays.at(-1),4);
 });

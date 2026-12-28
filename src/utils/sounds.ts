@@ -10,6 +10,8 @@ const preference = AsyncStorage.getItem(key).then(value => saved = value !== 'of
 let override: boolean | undefined;
 let pendingWrite = Promise.resolve();
 let player: AudioPlayer | undefined;
+let delivering = false;
+const delivery: number[] = [];
 let lastTap = -Infinity;
 let lastPriority = false;
 let generation = 0;
@@ -23,6 +25,8 @@ export async function getSoundsEnabled() {
 }
 
 function stop() {
+  delivery.length = 0;
+  delivering = false;
   generation++;
   try { player?.remove(); } catch { /* El audio es opcional. */ }
   player = undefined;
@@ -61,8 +65,24 @@ export async function sound(effect: SoundEffect, event?: string) {
     played.add(event);
   }
   try {
-    if (!player) player = createAudioPlayer(asset);
+    if (delivering && normal) return;
+    if (delivering && effect === 'chest') {
+      delivery.push(asset);
+      return;
+    }
+    if (!player) {
+      player = createAudioPlayer(asset);
+      const current = player;
+      current.addListener?.('playbackStatusUpdate', status => {
+        if (current !== player || !status.didJustFinish || !delivering) return;
+        const next = delivery.shift();
+        if (next === undefined) { delivering = false; return; }
+        try { current.replace(next); current.play(); } catch { stop(); }
+      });
+    }
     else { player.pause(); player.replace(asset); }
+    delivery.length = 0;
+    delivering = effect === 'chest';
     player.volume = effect === 'chest' ? 0.7 : normal ? 0.38 : 0.55;
     lastPriority = !normal;
     player.play();

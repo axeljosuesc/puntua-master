@@ -229,7 +229,7 @@ export default function MisionesScreen() {
       </View>}
       {receipt && <VisualModal title="¡Recompensa obtenida!" visible onClose={() => { if (!opening) setReceipt(undefined); }}
         actions={<View style={{ gap: 6 }}>
-          {!!receipt.chests.length && <Action label={opening ? 'ABRIENDO…' : 'ABRIR COFRE'}
+          {!!receipt.chests.length && <Action tactile={false} label={opening ? 'ABRIENDO…' : 'ABRIR COFRE'}
             disabled={opening || !economy.state || !!economy.state.pending} onPress={() => void openReward()} />}
           <Action label={receipt.chests.length ? 'Dejar para después' : 'Cerrar'} secondary disabled={opening}
             onPress={() => setReceipt(undefined)} />

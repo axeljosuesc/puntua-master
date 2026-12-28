@@ -82,7 +82,7 @@ function ChestOpening({ opening, onLeave, onFinish }: {
           ))}
         </Animated.View>
         {!!error && <Text accessibilityRole="alert" style={S.body}>{error}</Text>}
-        <Action label={busy ? 'GUARDANDO…' : 'VOLVER A LA TIENDA'} disabled={busy}
+        <Action tactile={false} label={busy ? 'GUARDANDO…' : 'VOLVER A LA TIENDA'} disabled={busy}
           onPress={() => void closeOpening()} />
       </VisualPage>
     );
@@ -101,10 +101,10 @@ function ChestOpening({ opening, onLeave, onFinish }: {
   
         <Text style={[S.body, styles.center]}>{reward.description}</Text>
       </Animated.View>
-      <Action label={index === count - 1 ? 'VER RESUMEN' : 'SIGUIENTE RECOMPENSA'}
-        tactile={index === count - 1}
+      <Action tactile={false} label={index === count - 1 ? 'VER RESUMEN' : 'SIGUIENTE RECOMPENSA'}
         onPress={() => {
           if (index === count - 1) {
+            void sound('chest', opening.id + ':summary');
             setSummary(true);
           } else {
             void interaction('tap', opening.id + ':reward:' + (index + 1), 'chest');
@@ -124,7 +124,7 @@ export default function AperturaCofreScreen({ navigation }: NativeStackScreenPro
     return (
       <VisualPage title="Cofres" centered showTabs={false} showHeader={false}>
         <Text style={[S.body, styles.center]}>No hay una apertura pendiente.</Text>
-        <Action label="VOLVER A LA TIENDA" onPress={() => navigation.goBack()} />
+        <Action tactile={false} label="VOLVER A LA TIENDA" onPress={() => navigation.goBack()} />
       </VisualPage>
     );
   }

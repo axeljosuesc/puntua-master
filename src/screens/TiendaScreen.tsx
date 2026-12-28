@@ -95,10 +95,7 @@ export default function TiendaScreen() {
     setBusy(true);
     setError('');
     try {
-      const purchased = await buy(confirmId);
-      if (purchased.pending?.chest === confirmId) {
-        void haptic('correct', purchased.pending.id + ':purchase', 'reward');
-      }
+      await buy(confirmId);
       setDialog(undefined);
       navigation.push('AperturaCofre');
     } catch (failure) {
@@ -141,7 +138,7 @@ export default function TiendaScreen() {
           <Action label="De misiones" expand selected={section === 'missions'} onPress={() => setSection('missions')} />
         )}
       </View>
-      {state?.pending && <Action label="Retomar apertura" secondary
+      {state?.pending && <Action tactile={false} label="Retomar apertura" secondary
         onPress={() => navigation.push('AperturaCofre')} />}
       {!state && !failed && <Text accessibilityLiveRegion="polite" style={S.body}>Consultando saldo e inventario…</Text>}
       {failed && <>
@@ -180,7 +177,7 @@ export default function TiendaScreen() {
           return entries.length > 0 && <View key={id} style={[S.panel, S.row]}>
             <Image source={chestArtwork[id].closed} resizeMode="contain" accessible={false} style={{ width: 38, height: 44 }} />
             <Text style={[S.body, S.flex]}>{chests[id].title} · {entries.length}</Text>
-            <Action label="Abrir" disabled={busy || !state || !!state.pending}
+            <Action tactile={false} label="Abrir" disabled={busy || !state || !!state.pending}
               onPress={() => void startReward(entries[0].id)} />
           </View>;
         })}
