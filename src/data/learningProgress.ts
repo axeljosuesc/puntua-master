@@ -40,13 +40,17 @@ export async function loadLearningProgress(): Promise<LearningProgress> {
 }
 export function currentWeakness(progress: LearningProgress, diagnostic: readonly Pick<Result,'subject'|'percentage'>[]) {
   const candidates = components.flatMap(({ id }) => {
+    if (!activeRankComponents.includes(id)) return [];
     const score = progress[id];
-    const percentage = score?.total ? 100 * score.correct / score.total : diagnostic.find(item => item.subject === id)?.percentage;
+    const prior = diagnostic.find(item => item.subject === id)?.percentage;
+    const percentage = score?.total
+      ? (100 * score.correct + 4 * (prior ?? 50)) / (score.total + 4)
+      : prior;
     if (percentage === undefined) return [];
     const rank = xpRank(score?.xp ?? 0);
     return [{ subject: id, percentage, rank: rank.name, minimum: rank.minimum }];
   });
-  candidates.sort((a,b) => a.minimum-b.minimum || a.percentage-b.percentage);
+  candidates.sort((a,b) => a.percentage-b.percentage);
   const first = candidates[0];
   return first && { ...first, percentage: Math.round(first.percentage) };
 }
