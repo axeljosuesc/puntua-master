@@ -1,11 +1,12 @@
 import { sound } from '../utils/sounds';
-import { QuizNebou } from '../components/PrismaArtwork';
+import { Nebou, QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
+import { prismaPalette } from '../theme/colors';
 import { componentXp, generalRankTransition, loadLearningProgress, xpRank } from '../data/learningProgress';
 import { useMissions } from '../context/MissionProvider';
 import { interaction as haptic } from '../utils/interaction';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,11 +24,15 @@ import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 import { optionIds, quizModes, type CompletedQuiz, type OptionId, type QuizAttempt } from '../types/quiz';
 import QuizResultsScreen from './QuizResultsScreen';
 
+const answerColors = ['#FF746E', '#4B99FF', '#5BD68A', '#FFAF45'] as const;
+const boosters = [['xp_boost_2', 2], ['xp_boost_3', 3]] as const;
+
 export default function QuizScreen({ route, navigation }: NativeStackScreenProps<VisualStackRoutes, 'Quiz'>) {
   const S = useVisualStyles();
   const { colors, mode } = useTheme();
   const layout = useLayout();
   const styles = useStyles();
+  const { height, width } = useWindowDimensions();
   const economy = useEconomy();
   const { refresh: refreshMissions } = useMissions();
   const [booster, setBooster] = useState<number>();
@@ -185,17 +190,39 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
               <ActivityIndicator color={colors.accentText} />
               <Text style={layout.body}>{attempt ? 'Validando y guardando el resultado…' : 'Cargando preguntas…'}</Text>
             </View>}
-            {userId && booster === undefined && <View style={layout.diagnosticCard}>
-              <Text style={layout.label}>Potenciador de experiencia</Text>
-              {[1, 2, 3].map(n => <View key={n} style={S.row}>{n > 1 && <ItemBadge item={n === 2 ? 'xp_boost_2' : 'xp_boost_3'} />}<Action label={n === 1 ? 'Sin potenciador / reanudar' : 'XP ×' + n}
-                disabled={n > 1 && !(economy.state?.inventory[n === 2 ? 'xp_boost_2' : 'xp_boost_3'])}
-                tactile={false} onPress={() => { void haptic('selection'); setBooster(n); }} /></View>)}
-            </View>}
+            {userId && booster === undefined && (
+              <View style={[layout.diagnosticCard, styles.boosterPanel]}>
+                <View style={styles.boosterArt}>
+                  <Nebou pose="learning" diameter={Math.min(290, width * 0.7, height * 0.38)} />
+                </View>
+                <Text accessibilityRole="header" style={[layout.title, styles.center]}>
+                  ¿Deseas utilizar un potenciador de XP?
+                </Text>
+                <View style={styles.boosterRow}>
+                  <View style={styles.boosterChoice}>
+                    <Action label="Sin potenciador" accessibilityLabel="Continuar o reanudar sin potenciador"
+                      secondary tactile={false} onPress={() => { void haptic('selection'); setBooster(1); }} />
+                  </View>
+                  {boosters.map(([item, multiplier]) => {
+                    const quantity = economy.state?.inventory[item];
+                    return (
+                      <View key={item} style={styles.boosterChoice}>
+                        <View style={styles.boosterArt}><ItemBadge item={item} /></View>
+                        <Action label={`XP ×${multiplier} (${quantity ?? '—'})`}
+                          accessibilityLabel={`Potenciador de XP por ${multiplier}, ${quantity ?? 'cantidad sin cargar'} disponibles`}
+                          disabled={!quantity} tactile={false}
+                          onPress={() => { void haptic('selection'); setBooster(multiplier); }} />
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
             {question && subject && (
               <>
                 <View style={[layout.diagnosticCard, styles.prompt, { borderLeftColor: subject.color }]}>
                   <View style={S.row}>
-                    <QuizNebou subject={question.component}
+                    <QuizNebou subject={question.component} size={height < 700 ? 82 : 100}
                       correct={feedback?.question === question.id && attempt?.assistance?.[question.id]?.item !== 'skip_question'
                         ? selectedAnswer === feedback.correct : undefined} />
                     <View style={S.flex}>
@@ -216,21 +243,25 @@ export default function QuizScreen({ route, navigation }: NativeStackScreenProps
                   {attempt?.assistance?.[question.id]?.item === 'skip_question' ? 'Respuesta automática.'
                     : selectedAnswer === feedback.correct ? '¡Respuesta correcta!' : 'Respuesta incorrecta.'}
                 </Text>}
+                <View style={styles.options} accessibilityRole="radiogroup">
                 {question.options.map((option, index) => {
                   if (attempt?.assistance?.[question.id]?.hidden.includes(option.id)) return null;
                   const correct = feedback?.correct === option.id;
                   const incorrect = !!feedback && !correct && selectedAnswer === option.id;
-                  const tone = correct ? colors.correct : incorrect ? colors.incorrect : colors.options[index];
+                  const tone = correct ? colors.correct : incorrect ? colors.incorrect : answerColors[index];
+                  const checked = !feedback && selected === option.id;
                   return (
                   <Pressable key={question.id + ':' + option.id} accessibilityRole="radio"
+                    accessibilityLabel={`${optionIds[index]}. ${option.text}${correct ? " · Correcta" : incorrect ? " · Incorrecta" : ""}`}
                     accessibilityState={{ checked: selectedAnswer === option.id, disabled: busy || !!feedback }} disabled={busy || !!feedback}
                     onPress={() => { void haptic('selection'); setSelected(option.id); }}
-                    style={[layout.card, styles.option, { backgroundColor: tone }, !feedback && selected === option.id && styles.selected]}>
-                    <Text style={styles.letter}>{correct ? '✓' : incorrect ? '✕' : optionIds[index]}</Text>
-                    <Text style={[layout.body, S.flex, (correct || incorrect) && { color: colors.correctionText }]}>{option.text}</Text>
+                    style={[styles.option, { backgroundColor: tone }, checked && styles.selected]}>
+                    <Text accessible={false} style={[styles.letter, checked && styles.selectedLetter]}>{correct ? '✓' : incorrect ? '✕' : optionIds[index]}</Text>
+                    <Text style={[layout.body, S.flex, { color: correct || incorrect ? colors.correctionText : prismaPalette.obsidian }]}>{option.text}</Text>
                   </Pressable>
                   );
                 })}
+                </View>
               </>
             )}
           </ScrollView>
@@ -265,12 +296,20 @@ const useStyles = themedStyles(colors => {
   return StyleSheet.create({
     frame: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 12 },
     header: { paddingVertical: 8, gap: 8 },
-    body: { paddingVertical: 8, gap: 8 },
+    body: { flexGrow: 1, paddingVertical: 8, gap: 8 },
+    center: { textAlign: 'center' },
+    boosterPanel: { flexGrow: 1, justifyContent: 'center', gap: 18, borderRadius: 24 },
+    boosterArt: { alignItems: 'center' },
+    boosterRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+    boosterChoice: { flex: 1, minWidth: 0, gap: 6 },
     footer: { paddingVertical: 8 },
     metadata: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
     prompt: { borderLeftWidth: 4, padding: 12 },
-    option: { ...S.row, padding: 9, minHeight: 46, borderRadius: 12 },
-    selected: { borderWidth: 2, borderColor: colors.focus },
+    options: { flexGrow: 1, gap: 8 },
+    option: { ...S.row, flexGrow: 1, paddingHorizontal: 12, paddingVertical: 10, minHeight: 58,
+      borderRadius: 8, borderWidth: 3, borderColor: 'transparent' },
+    selected: { borderColor: prismaPalette.obsidian },
+    selectedLetter: { backgroundColor: prismaPalette.obsidian, color: prismaPalette.crystal },
     letter: { ...layout.caption, minWidth: 24, color: colors.textPrimary, backgroundColor: colors.surfaceSecondary,
       textAlign: 'center', borderRadius: 4, overflow: 'hidden' },
   });

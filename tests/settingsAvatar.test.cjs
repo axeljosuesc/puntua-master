@@ -92,13 +92,14 @@ test('cámara y galería preparan una vista previa cuadrada sin subir la foto', 
 
 test('la cuenta usa una ruta privada, propaga el fallo de subida y elimina solo su archivo', async () => {
   const file = 'user/avatar.jpg';
+  let uploadError = new Error('offline');
   const storage = {
     list: async () => ({ data: [{ name: 'avatar.jpg' }] }),
     createSignedUrl: async p => { assert.equal(p, file); return { data: { signedUrl: 'signed' } }; },
     upload: async (p, _, options) => {
       assert.equal(p, file);
       assert.equal(options.upsert, true);
-      return { error: new Error('offline') };
+      return { error: uploadError };
     },
     remove: async paths => { assert.deepEqual(paths, [file]); return { data: [{}] }; },
   };
@@ -107,5 +108,11 @@ test('la cuenta usa una ruta privada, propaga el fallo de subida y elimina solo 
   });
   assert.equal(await api.loadAvatar('user'), 'signed');
   await assert.rejects(api.saveAvatar('user', { bytes: new ArrayBuffer(4) }), /offline/);
+  uploadError = { status: 400, statusCode: '404', message: 'Bucket not found' };
+  await assert.rejects(api.saveAvatar('user', { bytes: new ArrayBuffer(4) }),
+    { message: 'El almacenamiento de fotos aún no está habilitado.' });
+  uploadError = { status: 400, statusCode: '403', message: 'new row violates row-level security policy' };
+  await assert.rejects(api.saveAvatar('user', { bytes: new ArrayBuffer(4) }),
+    { message: 'Tu cuenta no tiene permiso para acceder a esta foto.' });
   await api.removeAvatar('user');
 });

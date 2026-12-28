@@ -2,7 +2,7 @@ import { Nebou, QuizNebou } from '../components/PrismaArtwork';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { Action, RewardLabel, SucreIcon, VisualModal, useVisualStyles } from '../components/PuntuaVisualUI';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ContinueButton, useLayout } from '../components/DiagnosticUI';
 import { formatQuizGrade } from '../data/learningQuiz';
 import { rankArtwork } from '../components/AcademicArtwork';
@@ -17,12 +17,13 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
   const styles = useStyles();
   const [showMissions, setShowMissions] = useState(false);
   const [review, setReview] = useState(false);
+  const { height, width } = useWindowDimensions();
   const grade = formatQuizGrade(result.correct, result.total);
   return (
     <>
       <ScrollView key={String(review)} contentContainerStyle={[layout.content, !review && styles.compact]}>
-        <Text style={layout.caption}>{quizModes[result.request.mode]}</Text>
-        <Text accessibilityRole="header" style={layout.title}>{review ? 'Revisión de respuestas' : 'Evaluación completada'}</Text>
+        <Text style={[layout.caption, !review && styles.center]}>{quizModes[result.request.mode]}</Text>
+        <Text accessibilityRole="header" style={[layout.title, !review && styles.center]}>{review ? 'Revisión de respuestas' : 'Evaluación completada'}</Text>
         {review ? result.questions.map((question, index) => {
           const selected = result.answers[question.id];
           const correct = result.correctOptions[question.id];
@@ -43,13 +44,12 @@ export default function QuizResultsScreen({ result, onExit }: { result: Complete
           );
         }) : (
           <>
-            <View style={layout.diagnosticCard}>
-              <View style={[S.row, { justifyContent: 'center', flexWrap: 'wrap' }]}>
-                <Nebou pose="celebrating" diameter={72} />
-                <Text style={[layout.title, styles.score]}>{grade} / 10</Text>
-              </View>
-              <Text style={layout.body}>{result.correct} aciertos · {result.incorrect} errores</Text>
-
+            <View style={[layout.diagnosticCard, styles.resultHero]}>
+              <Nebou pose="celebrating" diameter={Math.min(184, width * 0.46, height * 0.23)} />
+              <Text accessibilityLabel={`Puntaje: ${grade} de 10`} style={[layout.title, styles.score]}>
+                {grade}<Text style={styles.scale}> / 10</Text>
+              </Text>
+              <Text style={[layout.body, styles.center]}>{result.correct} aciertos · {result.incorrect} errores</Text>
             </View>
             {result.progression && <View style={layout.diagnosticCard}>
               <Text style={layout.label}>Experiencia y recompensas</Text>
@@ -104,6 +104,9 @@ const useStyles = themedStyles(colors => StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   badge: { width: 26, height: 26 },
   fill: { flex: 1 },
-  score: { color: colors.accentText, fontSize: 36, lineHeight: 44 },
+  center: { textAlign: 'center' },
+  resultHero: { alignItems: 'center', gap: 6, borderRadius: 24 },
+  score: { color: colors.accentText, fontSize: 54, lineHeight: 66, textAlign: 'center' },
+  scale: { fontSize: 25 },
   controls: { width: '100%', maxWidth: 660, alignSelf: 'center', padding: 12, gap: 8 },
 }));

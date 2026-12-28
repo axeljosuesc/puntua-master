@@ -1,4 +1,4 @@
-import { themedStyles } from '../theme/ThemeProvider';
+import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -14,10 +14,21 @@ import { subjects } from '../data/puntuaVisualMock';
 import { loadProfileDiagnostic } from '../data/puntuaVisualProfile';
 import type { VisualStackRoutes } from '../navigation/PuntuaVisualNavigator';
 
+const bookSurfaces = {
+  cover: { light: '#A98AF8', dark: '#62399C' },
+  general: { light: '#B9D95E', dark: '#4B6316' },
+  math: { light: '#F16E77', dark: '#A82437' },
+  language: { light: '#6BA9F1', dark: '#184F96' },
+  social: { light: '#E5AE24', dark: '#795600' },
+  science: { light: '#50BF82', dark: '#14623E' },
+  abstract: { light: '#F3985E', dark: '#863B12' },
+} as const;
+
 const modes = ['Simulacro general', 'Área de conocimiento', 'Mi punto débil'] as const;
 
 export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }) {
   const S = useVisualStyles();
+  const { colors, mode } = useTheme();
   const styles = useStyles();
   const [index, setIndex] = useState(-1);
   const navigation = useNavigation<NativeStackNavigationProp<VisualStackRoutes>>();
@@ -29,7 +40,7 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const userId = session?.user.id;
   const { width, height, fontScale } = useWindowDimensions();
   const split = width / fontScale >= 315;
-  const artHeight = Math.max(150, Math.min(height < 780 ? 192 : 258, height * 0.30));
+  const artHeight = Math.max(150, Math.min(height < 780 ? 208 : 310, height * 0.35));
   const cover = index < 0;
   const weaknessPage = index === 2;
 
@@ -57,6 +68,9 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   const subject = index === 1 ? specialty : weaknessPage ? weakness : undefined;
   const component = bookTarget(index, specialty.component, weakness?.id);
   const abstract = component === 'abstract';
+  const palette = cover ? 'cover' : index === 0 ? 'general' : component;
+  const surface = palette ? bookSurfaces[palette][mode] : undefined;
+  const bookText = { color: colors.textPrimary };
   const artwork = cover ? bookArtwork.cover : index === 0 ? bookArtwork.general
     : index === 1 ? subjectArtwork[specialty.component] : weakness && subjectArtwork[weakness.id];
   function goTo(next: number) {
@@ -74,17 +88,17 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
   return (
     <VisualPage title="Libros">
       <Text accessibilityRole="header" style={[S.title, { textAlign: 'center' }]}>Libros</Text>
-      <View style={[S.panel, styles.book, split && S.row, subject && { borderColor: subject.color }]}>
+      <View style={[S.panel, styles.book, split && S.row, surface && { backgroundColor: surface }, subject && { borderColor: subject.color }]}>
         {artwork && (
           <Image source={artwork} resizeMode="contain"
             accessible={cover} accessibilityLabel={cover ? 'Portada del Libro de Aprendizaje' : undefined}
             style={[styles.art, split && styles.splitArt, { height: artHeight }]} />
         )}
         <View style={[styles.details, split && S.flex]}>
-          <Text accessibilityRole="header" style={S.heading}>{cover ? 'Libro de Aprendizaje' : modes[index]}</Text>
-          {subject && <Text style={S.strong}>{subject.title}</Text>}
+          <Text accessibilityRole="header" style={[S.heading, bookText]}>{cover ? 'Libro de Aprendizaje' : modes[index]}</Text>
+          {subject && <Text style={[S.strong, bookText]}>{subject.title}</Text>}
           {weaknessPage && (
-            <Text accessibilityLiveRegion="polite" style={S.body}>
+            <Text accessibilityLiveRegion="polite" style={[S.body, bookText]}>
               {loading ? 'Consultando rendimiento…' : weakness && weakest
                 ? `${weakest.rank} · ${weakest.percentage}%`
                 : readError ? 'No se pudo consultar el rendimiento.'
@@ -111,6 +125,6 @@ export default function LibroAprendizajeScreen({ area }: { area: KnowledgeArea }
 const useStyles = themedStyles(colors => StyleSheet.create({
   book: { backgroundColor: colors.surfaceSecondary, padding: 16, gap: 16, borderRadius: 24 },
   art: { width: '100%' },
-  splitArt: { width: '46%' },
+  splitArt: { width: '51%' },
   details: { gap: 8 },
 }));

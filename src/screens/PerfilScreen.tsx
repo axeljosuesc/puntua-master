@@ -88,7 +88,16 @@ function ProfileContent({ account, selection }: {
       {!profile.guest && <View style={[S.panel, { gap: 5 }]}>
         <Text accessibilityRole="header" style={[S.heading, { color: colors.streak }]}>Racha de estudio</Text>
         {missions ? <>
-          <Text style={S.title}>{missions.streak.current} días</Text>
+          <View style={styles.streakStats}>
+            <View style={styles.streakStat}>
+              <Text style={S.small}>Actual</Text>
+              <Text style={S.heading}>{missions.streak.current} días</Text>
+            </View>
+            <View style={styles.streakStat}>
+              <Text style={S.small}>Mejor racha</Text>
+              <Text style={S.heading}>{missions.streak.best} días</Text>
+            </View>
+          </View>
           <Text style={S.small}>{missions.streak.protectedDays} días protegidos</Text>
           {missions.streak.pending && <Text style={S.small}>Puedes conservar tu racha si estudias hoy.</Text>}
           <View style={S.row}>
@@ -166,7 +175,9 @@ export default function PerfilScreen({ selection }: {
   return <ProfileContent key={account?.id ?? 'guest'} account={account} selection={selection} />;
 }
 
-const useStyles = themedStyles(() => StyleSheet.create({
+const useStyles = themedStyles(colors => StyleSheet.create({
+  streakStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  streakStat: { flexGrow: 1, padding: 10, gap: 2, borderRadius: 12, backgroundColor: colors.surfaceSecondary },
   details: { gap: 6 },
   rank: { backgroundColor: prismaPalette.obsidian, borderRadius: 24, padding: 16, gap: 14 },
   rankArt: { width: 88, height: 88, alignSelf: 'center' },

@@ -9,13 +9,37 @@ const path = (id: string) => id + '/avatar.jpg';
 const maxBytes = 512 * 1024;
 export type Preview = { uri: string; bytes: ArrayBuffer };
 
+export class PhotoError extends Error {}
+
+function storageError(error: { message: string; status?: number; statusCode?: string }) {
+  const status = Number(error.statusCode) || error.status;
+  const message = error.message.toLowerCase();
+  if (message.includes('bucket not found') || error.statusCode === 'NoSuchBucket') {
+    return new PhotoError('El almacenamiento de fotos aún no está habilitado.');
+  }
+  if (status === 401 || /jwt expired|invalid jwt/.test(message)) {
+    return new PhotoError('Tu sesión venció. Vuelve a iniciar sesión para editar la foto.');
+  }
+  if (status === 403 || /row.level security|unauthorized|access.denied/.test(message)) {
+    return new PhotoError('Tu cuenta no tiene permiso para acceder a esta foto.');
+  }
+  if (status === 413 || /exceeded.*size|too large/.test(message)) {
+    return new PhotoError('La foto supera el tamaño permitido. Elige otra imagen.');
+  }
+  if (status === 415 || /mime type/.test(message)) {
+    return new PhotoError('Storage rechazó el formato de la foto. Prueba con otra imagen.');
+  }
+  return error;
+}
+
+
 export async function loadAvatar(id: string) {
   const storage = bucket();
   const list = await storage.list(id, { search: 'avatar.jpg', limit: 1 });
-  if (list.error) throw list.error;
+  if (list.error) throw storageError(list.error);
   if (!list.data.some(file => file.name === 'avatar.jpg')) return null;
   const signed = await storage.createSignedUrl(path(id), 600);
-  if (signed.error) throw signed.error;
+  if (signed.error) throw storageError(signed.error);
   return signed.data.signedUrl;
 }
 
@@ -23,15 +47,14 @@ export async function saveAvatar(id: string, preview: Preview) {
   const { error } = await bucket().upload(path(id), preview.bytes, {
     contentType: 'image/jpeg', cacheControl: '0', upsert: true,
   });
-  if (error) throw error;
+  if (error) throw storageError(error);
 }
 
 export async function removeAvatar(id: string) {
   const { error, data } = await bucket().remove([path(id)]);
-  if (error || !data?.length) throw error ?? new Error('No se confirmó la eliminación.');
+  if (error) throw storageError(error);
+  if (!data?.length) throw new PhotoError('Storage no confirmó la eliminación de la foto.');
 }
-
-export class PhotoError extends Error {}
 
 export async function pickAvatar(camera: boolean): Promise<Preview | null> {
   if (camera && Platform.OS !== 'web') {

@@ -1,4 +1,5 @@
 import { sound } from '../utils/sounds';
+import { interaction } from '../utils/interaction';
 import { themedStyles, useTheme } from '../theme/ThemeProvider';
 import { ItemBadge } from '../components/ItemBadge';
 import { useEffect, useRef, useState } from 'react';
@@ -101,8 +102,15 @@ function ChestOpening({ opening, onLeave, onFinish }: {
         <Text style={[S.body, styles.center]}>{reward.description}</Text>
       </Animated.View>
       <Action label={index === count - 1 ? 'VER RESUMEN' : 'SIGUIENTE RECOMPENSA'}
-        onPress={() => { if (index === count - 1) setSummary(true); else setIndex(value => Math.min(value + 1, count - 1)); }} />
-      
+        tactile={index === count - 1}
+        onPress={() => {
+          if (index === count - 1) {
+            setSummary(true);
+          } else {
+            void interaction('tap', opening.id + ':reward:' + (index + 1), 'chest');
+            setIndex(index + 1);
+          }
+        }} />
     </VisualPage>
   );
 }

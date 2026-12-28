@@ -73,6 +73,7 @@ function MissionRow({ mission, claiming, onClaim }: {
   const styles = useStyles();
   const { colors, mode } = useTheme();
   const palette = periodStyle[mission.kind];
+  const compact = mission.kind !== 'special';
   const claimed = !!mission.claimedAt;
   const status = claimed ? 'Reclamada' : mission.claimable ? 'Lista para reclamar'
     : mission.completed ? 'Completada' : mission.progress > 0 ? 'En progreso' : 'Pendiente';
@@ -80,22 +81,22 @@ function MissionRow({ mission, claiming, onClaim }: {
   const percent = mission.goal > 0 ? Math.min(100, Math.max(0, Math.round(100 * mission.progress / mission.goal))) : 0;
 
   return (
-    <View style={[S.panel, styles.missionCard]}>
-      <View style={styles.cardTop}>
-        <View style={[styles.illustration, { backgroundColor: palette[mode] }]}>
-          <Image source={missionImage(mission)} resizeMode="contain" accessible={false} style={styles.cardArt} />
+    <View style={[S.panel, styles.missionCard, compact && styles.compactCard]}>
+      <View style={[styles.cardTop, compact && styles.compactTop]}>
+        <View style={[styles.illustration, compact && styles.compactIllustration, { backgroundColor: palette[mode] }]}>
+          <Image source={missionImage(mission)} resizeMode="contain" accessible={false} style={[styles.cardArt, compact && styles.compactArt]} />
         </View>
         <View style={[S.flex, styles.cardCopy]}>
           <Text style={[S.small, styles.status, {
             backgroundColor: mission.completed || claimed ? colors.successSurface : colors.surfaceSecondary,
             color: mission.completed || claimed ? colors.success : colors.textSecondary,
           }]}>{status}</Text>
-          <Text accessibilityRole="header" style={S.heading}>{mission.title}</Text>
+          <Text accessibilityRole="header" style={compact ? S.strong : S.heading}>{mission.title}</Text>
         </View>
       </View>
       {stateGoal
         ? <Text style={S.small}>{mission.completed ? 'Objetivo cumplido' : 'Objetivo pendiente'}</Text>
-        : <View style={styles.progressBlock}>
+        : <View style={[styles.progressBlock, compact && styles.compactProgress]}>
             <View style={styles.progressLabels}>
               <Text style={S.small}>{mission.progress} de {mission.goal}</Text>
               <Text style={S.strong}>{percent}%</Text>
@@ -108,8 +109,7 @@ function MissionRow({ mission, claiming, onClaim }: {
           <Text style={S.small}>{mission.components[c.id] ?? 0}/{mission.goal}</Text>
         </View>)}
       </View>}
-      <View style={[styles.reward, { backgroundColor: palette[mode] }]}>
-        <Text style={S.strong}>Recompensa</Text>
+      <View style={[styles.reward, compact && styles.compactReward, { backgroundColor: palette[mode] }]}>
         <RewardLabel reward={mission.reward} card claimed={claimed} />
       </View>
       {mission.claimable && <Action label={claiming === mission.id ? 'Reclamando…' : 'Reclamar recompensa'}
@@ -137,7 +137,6 @@ export default function MisionesScreen() {
   const selectedPeriod = period === 'pending' && !list.length ? 'daily' : period;
   const activeGroup = groups.find(entry => entry.id === selectedPeriod);
   const visibleMissions = selectedPeriod === period ? list : state?.missions.filter(m => m.kind === selectedPeriod) ?? [];
-  const finished = visibleMissions.filter(mission => mission.completed || mission.claimedAt).length;
 
   async function claimReward(id: string) {
     if (busy.current) return;
@@ -208,16 +207,10 @@ export default function MisionesScreen() {
         <Text style={S.body}>Las misiones, rachas y recompensas se guardan en tu cuenta.</Text>
       </View>}
       {state && <View style={styles.group}>
-        <View style={[styles.groupHeading, {
+        {(selectedPeriod !== 'special' || !!state.specialRemaining) && <View style={[styles.groupHeading, {
           backgroundColor: periodStyle[activeGroup?.id ?? 'special'][mode],
         }]}>
-          <View style={styles.progressLabels}>
-            <Section title={activeGroup?.title ?? 'Recompensas pendientes'} />
-            {!!visibleMissions.length && <Text style={S.small}>
-              {selectedPeriod === 'pending' ? visibleMissions.length + ' por reclamar'
-                : `${finished} de ${visibleMissions.length} completadas`}
-            </Text>}
-          </View>
+          {selectedPeriod === 'pending' && <Text style={S.small}>{visibleMissions.length} por reclamar</Text>}
           {selectedPeriod === 'special' && !!state.specialRemaining && (
             <Text style={S.small}>Completa la misión para desbloquear la siguiente.</Text>
           )}
@@ -225,7 +218,7 @@ export default function MisionesScreen() {
             <Countdown ends={selectedPeriod === 'daily' ? state.dailyEnds : state.weeklyEnds}
               server={state.serverTime} syncedAt={syncedAt} />
           )}
-        </View>
+        </View>}
         {visibleMissions.map(mission => (
           <MissionRow key={mission.id} mission={mission} claiming={claiming} onClaim={id => void claimReward(id)} />
         ))}
@@ -260,14 +253,14 @@ export default function MisionesScreen() {
   );
 }
 
-const useStyles = themedStyles(() => StyleSheet.create({
-  hero: { borderRadius: 24, backgroundColor: prismaPalette.obsidian, padding: 16,
-    alignItems: 'center', gap: 8 },
-  heroTitle: { color: prismaPalette.crystal, textAlign: 'center' },
-  heroArt: { width: '100%', height: 148 },
+const useStyles = themedStyles(colors => StyleSheet.create({
+  hero: { borderRadius: 24, backgroundColor: colors.surfaceSecondary, paddingHorizontal: 16, paddingVertical: 12,
+    alignItems: 'center', gap: 5 },
+  heroTitle: { color: colors.textPrimary, textAlign: 'center' },
+  heroArt: { width: '100%', height: 136 },
   group: { gap: 12 },
   selector: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  groupHeading: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
+  groupHeading: { borderRadius: 16, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5 },
   missionCard: { gap: 12, padding: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   illustration: { width: 88, height: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
@@ -277,5 +270,11 @@ const useStyles = themedStyles(() => StyleSheet.create({
   progressBlock: { gap: 5 },
   progressLabels: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   componentList: { gap: 4 },
+  compactCard: { gap: 5, padding: 9, borderRadius: 16 },
+  compactTop: { gap: 8 },
+  compactIllustration: { width: 44, height: 44, borderRadius: 12 },
+  compactArt: { width: 40, height: 40 },
+  compactProgress: { gap: 2 },
+  compactReward: { paddingHorizontal: 8, paddingVertical: 3 },
   reward: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
 }));

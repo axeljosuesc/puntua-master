@@ -7,7 +7,6 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Action, SucreIcon, Section, VisualModal, VisualPage, useVisualStyles } from '../components/PuntuaVisualUI';
-import { prismaPalette } from '../theme/colors';
 import { chestArtwork, shopArtwork } from '../components/ShopArtwork';
 import { useEconomy } from '../context/EconomyProvider';
 import { EconomyError } from '../data/economyRepository';
@@ -133,7 +132,7 @@ export default function TiendaScreen() {
       <View style={styles.hero}>
         <Text accessibilityRole="header" style={[S.title, styles.heroTitle]}>Tienda de Nebou</Text>
         <Image source={shopArtwork.nebou} resizeMode="contain" accessibilityLabel="Nebou en la tienda"
-          accessible style={[styles.heroArt, height < 780 && { height: 120 }]} />
+          accessible style={[styles.heroArt, height < 780 && { height: 146 }]} />
       </View>
       <View style={styles.selector}>
         <Action label="Cofres" expand selected={section === 'catalog'} onPress={() => setSection('catalog')} />
@@ -245,10 +244,10 @@ const chestSurfaces = {
 
 const useStyles = themedStyles(colors => StyleSheet.create({
   center: { textAlign: 'center' },
-  hero: { alignItems: 'center', gap: 8, backgroundColor: prismaPalette.obsidian,
+  hero: { alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSecondary,
     borderRadius: 24, padding: 14 },
-  heroTitle: { color: prismaPalette.crystal, textAlign: 'center' },
-  heroArt: { width: '100%', height: 152 },
+  heroTitle: { color: colors.textPrimary, textAlign: 'center' },
+  heroArt: { width: '100%', height: 192 },
   section: { gap: 8 },
   selector: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   details: { gap: 8 },

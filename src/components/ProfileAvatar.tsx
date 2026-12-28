@@ -13,6 +13,7 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
   const { colors } = useTheme();
   const [uri, setUri] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
+  const [imageAttempt, setImageAttempt] = useState(0);
   const [stage, setStage] = useState<Stage>();
   const [preview, setPreview] = useState<Preview>();
   const [busy, setBusy] = useState(false);
@@ -20,20 +21,23 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
   const [error, setError] = useState('');
   const lock = useRef(false);
   const revision = useRef(0);
+  const renewedAfterImageError = useRef(false);
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback((recoveringImage = false) => {
     if (!userId || lock.current) return;
+    if (!recoveringImage) renewedAfterImageError.current = false;
     const request = ++revision.current;
     setBusy(true);
     setMessage('');
     void loadAvatar(userId).then(photo => {
       if (request !== revision.current) return;
       setUri(photo);
+      setImageAttempt(attempt => attempt + 1);
       setBroken(false);
-    }).catch(() => {
+    }).catch(failure => {
       if (request === revision.current) {
         setBroken(true);
-        setMessage('Foto no disponible.');
+        setMessage(failure instanceof PhotoError ? failure.message : 'Foto no disponible.');
       }
     }).finally(() => {
       if (request === revision.current) setBusy(false);
@@ -78,6 +82,7 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
         setUri(null);
         setMessage('Foto eliminada.');
       }
+      renewedAfterImageError.current = false;
       setBroken(false);
       setStage(undefined);
       setPreview(undefined);
@@ -85,7 +90,7 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
       setError(e instanceof PhotoError ? e.message : {
         camera: 'No se pudo abrir la cámara. Comprueba su disponibilidad y permisos.',
         library: 'No se pudo leer la foto. Revisa el acceso a la galería o elige otra imagen.',
-        save: 'No se pudo guardar la foto. Comprueba tu conexión y vuelve a intentarlo.',
+        save: 'No se pudo guardar la foto. Vuelve a intentarlo.',
         remove: 'No se pudo eliminar la foto. Vuelve a intentarlo.',
       }[action]);
     } finally {
@@ -95,8 +100,17 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
   }
 
   const avatar = uri && !broken ? (
-    <Image source={{ uri }} resizeMode="cover" style={styles.avatar}
-      onError={() => { setBroken(true); setMessage('Foto no disponible.'); }} />
+    <Image key={imageAttempt} source={{ uri }} resizeMode="cover" style={styles.avatar}
+      onLoad={() => { renewedAfterImageError.current = false; }}
+      onError={() => {
+        if (uri.startsWith('https://') && !renewedAfterImageError.current) {
+          renewedAfterImageError.current = true;
+          refresh(true);
+          return;
+        }
+        setBroken(true);
+        setMessage('Foto no disponible.');
+      }} />
   ) : <Text style={[S.title, { color: colors.primaryText }]}>{initials}</Text>;
 
   return (
@@ -111,7 +125,7 @@ export function ProfileAvatar({ userId, initials }: { userId?: string; initials:
             : <Text style={{ fontSize: 18, color: colors.accentText }}>✎</Text>}
         </View>}
       </Pressable>
-      {broken && <Pressable accessibilityRole="button" disabled={busy} onPress={refresh}
+      {broken && <Pressable accessibilityRole="button" disabled={busy} onPress={() => refresh()}
         style={{ minHeight: 44, justifyContent: 'center' }}>
         <Text style={[S.small, { color: colors.accentText }]}>Reintentar</Text>
       </Pressable>}
